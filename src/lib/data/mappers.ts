@@ -1,0 +1,87 @@
+import { relId } from '@/access'
+import { computeProgress, isTestPassed } from '@/lib/progress'
+import type { TestStatus } from '@/lib/course-facts'
+import type { Course, Enrollment, Test, User } from '@/payload-types'
+
+export type CatalogCard = {
+  id: number
+  title: string
+  description: string
+  teacherName: string
+  lessonCount: number
+  hasTest: boolean
+  progress: number | null
+}
+
+export type DashboardCard = {
+  courseId: number
+  title: string
+  description: string
+  teacherName: string
+  lessonCount: number
+  completedCount: number
+  progress: number
+  test: { status: TestStatus; bestScore: number | null } | null
+}
+
+export const testStatus = (best: number | null | undefined, passing: number): TestStatus => {
+  if (typeof best !== 'number') return 'not-attempted'
+  return isTestPassed(best, passing) ? 'passed' : 'failed'
+}
+
+/** Ім'я викладача; порожнє, якщо власник не підвантажений (або недоступний). */
+export const teacherNameOf = (course: Course): string =>
+  typeof course.owner === 'object' ? ((course.owner as User).name ?? '') : ''
+
+export const lessonIdsOf = (course: Course): (number | string)[] =>
+  (course.lessons?.docs ?? []).map((lesson) => relId(lesson)!)
+
+/** Тест курсу, якщо він підвантажений (join на depth ≥ 1). */
+export const testOf = (course: Course): Test | null => {
+  const doc = course.test?.docs?.[0]
+  return doc && typeof doc === 'object' ? doc : null
+}
+
+const progressOf = (course: Course, enrollment: Enrollment): number => {
+  const test = testOf(course)
+  return computeProgress({
+    lessonIds: lessonIdsOf(course),
+    completedLessonIds: (enrollment.completedLessons ?? []).map((lesson) => relId(lesson)!),
+    hasTest: Boolean(test),
+    testPassed: test ? isTestPassed(enrollment.bestTestScore, test.passingScore) : false,
+  })
+}
+
+export const toCatalogCard = (course: Course, enrollment?: Enrollment): CatalogCard => ({
+  id: course.id,
+  title: course.title,
+  description: course.description ?? '',
+  teacherName: teacherNameOf(course),
+  lessonCount: lessonIdsOf(course).length,
+  hasTest: Boolean(testOf(course)),
+  progress: enrollment ? progressOf(course, enrollment) : null,
+})
+
+export const toDashboardCard = (enrollment: Enrollment): DashboardCard => {
+  const course = enrollment.course as Course
+  const test = testOf(course)
+  const lessonIds = new Set(lessonIdsOf(course).map(String))
+  const completedCount = new Set(
+    (enrollment.completedLessons ?? []).map((lesson) => String(relId(lesson))),
+  )
+  return {
+    courseId: course.id,
+    title: course.title,
+    description: course.description ?? '',
+    teacherName: teacherNameOf(course),
+    lessonCount: lessonIds.size,
+    completedCount: [...completedCount].filter((id) => lessonIds.has(id)).length,
+    progress: progressOf(course, enrollment),
+    test: test
+      ? {
+          status: testStatus(enrollment.bestTestScore, test.passingScore),
+          bestScore: enrollment.bestTestScore ?? null,
+        }
+      : null,
+  }
+}
