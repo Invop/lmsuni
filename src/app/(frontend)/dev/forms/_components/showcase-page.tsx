@@ -18,7 +18,9 @@ export function ShowcasePage({ entry }: { entry: FormEntry }) {
               {entry.code}
             </Badge>
             <span className="font-mono text-[13px] text-zinc-600">
-              {[entry.where, entry.signature, entry.schema].filter(Boolean).join(' · ')}
+              {[entry.pageWhere ?? entry.where, entry.signature, entry.schema]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{entry.title}</h1>

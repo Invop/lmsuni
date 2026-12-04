@@ -2,9 +2,26 @@ import { test, expect } from '@playwright/test'
 
 const BASE = 'http://localhost:3000'
 
-// 11b extends both lists with F5–F8.
-const SLUGS = ['register', 'login', 'create-course', 'course-info']
-const TITLES = ['Реєстрація', 'Вхід', 'Створення курсу', 'Інформація курсу']
+const SLUGS = [
+  'register',
+  'login',
+  'create-course',
+  'course-info',
+  'lesson',
+  'quiz-editor',
+  'quiz-take',
+  'catalog-search',
+]
+const TITLES = [
+  'Реєстрація',
+  'Вхід',
+  'Створення курсу',
+  'Інформація курсу',
+  'Урок',
+  'Тест',
+  'Проходження тесту',
+  'Пошук у каталозі',
+]
 
 test('overview lists the forms', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms`)
@@ -30,7 +47,7 @@ for (const slug of SLUGS) {
   })
 }
 
-// Messages the design shows in each form's «Помилки валідації» column. 11b extends this for F5–F8.
+// Messages the design shows in each form's «Помилки валідації» column.
 const VALIDATION_MESSAGES: Record<string, string[]> = {
   register: [
     "Ім'я має містити від 2 до 60 символів",
@@ -49,6 +66,21 @@ const VALIDATION_MESSAGES: Record<string, string[]> = {
     'Опис має містити не більше 2000 символів',
     'Назва має містити від 3 до 120 символів',
   ],
+  lesson: [
+    'Вкажіть назву уроку',
+    'Додайте текст уроку',
+    'Вставте посилання на відео',
+    'Підтримуються лише посилання YouTube або Vimeo',
+  ],
+  'quiz-editor': [
+    'Прохідний бал має бути від 1 до 100',
+    'Введіть текст питання',
+    'Введіть текст варіанта',
+    'Позначте правильну відповідь',
+    'Додайте хоча б одне питання',
+  ],
+  'quiz-take': ['Оберіть варіант відповіді', 'Без відповіді: 2'],
+  'catalog-search': ['Запит задовгий — до 100 символів'],
 }
 
 for (const [slug, messages] of Object.entries(VALIDATION_MESSAGES)) {
@@ -79,4 +111,42 @@ test('register live column reports a taken email', async ({ page }) => {
 
 test('unknown form slug is a 404', async ({ page }) => {
   expect((await page.goto(`${BASE}/dev/forms/nope`))?.status()).toBe(404)
+})
+
+test('lesson live column adds the lesson to the list', async ({ page }) => {
+  await page.goto(`${BASE}/dev/forms/lesson`)
+  const live = page.getByRole('region', { name: 'Порожня' })
+  await live.getByLabel('Назва').fill('Робота з файлами CSV')
+  await live.getByLabel('Текст уроку').fill('Модуль csv входить до стандартної бібліотеки Python.')
+  await live.getByRole('button', { name: 'Додати урок' }).click()
+  await expect(live.getByText('Уроки · 6')).toBeVisible()
+  await expect(live.getByText('Новий')).toBeVisible()
+  await expect(live.getByRole('status')).toHaveText('Урок додано в кінець списку')
+})
+
+test('quiz-take live column grades the attempt', async ({ page }) => {
+  await page.goto(`${BASE}/dev/forms/quiz-take`)
+  const live = page.getByRole('region', { name: 'Порожня' })
+  await live.getByRole('button', { name: 'Завершити тест' }).click()
+  await expect(live.getByText('Без відповіді: 5')).toBeVisible()
+  for (const [i, option] of ['print()', 'float', '#', '4', 'def'].entries())
+    await live
+      .getByRole('radiogroup', { name: new RegExp(`^${i + 1}\\.`) })
+      .getByText(option, { exact: true })
+      .click()
+  await live.getByRole('button', { name: 'Завершити тест' }).click()
+  await expect(live.getByText('Складено', { exact: true })).toBeVisible()
+  await expect(live.getByText('Кращий результат:')).toBeVisible()
+})
+
+test('catalog-search live column finds courses case-insensitively', async ({ page }) => {
+  await page.goto(`${BASE}/dev/forms/catalog-search`)
+  const live = page.getByRole('region', { name: 'Порожня' })
+  await live.getByRole('searchbox', { name: 'Пошук за назвою курсу' }).fill('ОСНОВИ')
+  await expect(live.getByText('Знайдено 2 курси за запитом «ОСНОВИ»')).toBeVisible()
+  await expect(live.locator('mark').first()).toHaveText('Основи')
+  await live.getByRole('searchbox', { name: 'Пошук за назвою курсу' }).fill('блокчейн')
+  await expect(live.getByText('Нічого не знайдено за запитом «блокчейн»')).toBeVisible()
+  await live.getByRole('button', { name: 'Скинути пошук' }).click()
+  await expect(live.getByRole('searchbox')).toHaveValue('')
 })
