@@ -25,6 +25,14 @@ describe('applyMarkdown', () => {
     expect(applyMarkdown('a\nbc', { start: 3, end: 3 }, 'heading').text).toBe('a\n## bc')
   })
 
+  it('heading with the caret at 0 on a leading empty line prefixes that line', () => {
+    expect(applyMarkdown('\nabc', { start: 0, end: 0 }, 'heading').text).toBe('## \nabc')
+  })
+
+  it('list with the caret at 0 on a leading empty line prefixes that line', () => {
+    expect(applyMarkdown('\nabc', { start: 0, end: 0 }, 'list').text).toBe('- \nabc')
+  })
+
   it('list prefixes every selected line', () => {
     expect(applyMarkdown('one\ntwo', { start: 0, end: 7 }, 'list').text).toBe('- one\n- two')
   })

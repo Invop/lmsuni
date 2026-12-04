@@ -10,7 +10,7 @@ const wrap = (text: string, { start, end }: Selection, mark: string): Result => 
 
 /** Prefixes every line that intersects the selection. */
 const prefixLines = (text: string, { start, end }: Selection, prefix: string): Result => {
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1
   // A selection ending right after a line break does not touch the next line.
   const last = end > start && text[end - 1] === '\n' ? end - 1 : end
   const nextBreak = text.indexOf('\n', last)
@@ -33,7 +33,7 @@ export function applyMarkdown(text: string, sel: Selection, action: MarkdownActi
     case 'italic':
       return wrap(text, sel, '_')
     case 'heading': {
-      const lineStart = text.lastIndexOf('\n', sel.start - 1) + 1
+      const lineStart = sel.start === 0 ? 0 : text.lastIndexOf('\n', sel.start - 1) + 1
       return {
         text: text.slice(0, lineStart) + '## ' + text.slice(lineStart),
         sel: { start: sel.start + 3, end: sel.end + 3 },
