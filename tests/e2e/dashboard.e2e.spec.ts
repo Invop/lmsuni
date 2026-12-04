@@ -29,6 +29,7 @@ test.describe('Dashboard and end-to-end flows', () => {
     // signed in: /login bounces back, header shows the student variant
     await page.goto(`${BASE}/login`)
     await expect(page).toHaveURL(/\/dashboard$/)
+    await waitForHydration(page, 'button[aria-label="Меню користувача"]')
     await page.getByRole('button', { name: 'Меню користувача' }).click()
     await page.getByRole('menuitem', { name: 'Вийти' }).click()
     await expect(page).toHaveURL(/\/courses$/)

@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+import { waitForHydration } from './hydration'
+
 const BASE = 'http://localhost:3000'
 
 test.describe('Catalog (seeded DB, guest)', () => {
@@ -12,6 +14,7 @@ test.describe('Catalog (seeded DB, guest)', () => {
 
   test('upper-case Cyrillic search, URL state and reset', async ({ page }) => {
     await page.goto(`${BASE}/courses`)
+    await waitForHydration(page)
     const box = page.getByLabel('Пошук за назвою курсу')
     await box.fill('ОСНОВИ')
     await expect(page).toHaveURL(
@@ -24,6 +27,17 @@ test.describe('Catalog (seeded DB, guest)', () => {
     await page.getByRole('link', { name: 'Скинути пошук' }).click()
     await expect(box).toHaveValue('')
     await expect(page.getByRole('link', { name: /Вступ до UX-дизайну/ })).toBeVisible()
+  })
+
+  test('search works before hydration: Enter submits a plain GET', async ({ page }) => {
+    // With JS fully disabled the streamed content never swaps in over the loading fallback, so
+    // block only the app bundles: inline streaming scripts run, React never hydrates the form.
+    await page.route('**/_next/static/**/*.js', (route) => route.abort())
+    await page.goto(`${BASE}/courses`)
+    await page.getByLabel('Пошук за назвою курсу').fill('основи')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'основи')
+    await expect(page.getByRole('link', { name: /Основи JavaScript/ })).toBeVisible()
   })
 
   test('garbage page numbers render the first page', async ({ page }) => {
