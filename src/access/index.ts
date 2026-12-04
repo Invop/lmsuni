@@ -1,0 +1,121 @@
+import type { Access, FieldAccess, PayloadRequest, Where } from 'payload'
+
+import type { User } from '@/payload-types'
+
+type RelValue = number | string | { id: number | string } | null | undefined
+
+/** ID зі значення relationship-поля: воно буває і ID, і заповненим документом. */
+export const relId = (value: RelValue): number | string | undefined => {
+  if (value === null || value === undefined) return undefined
+  return typeof value === 'object' ? value.id : value
+}
+
+export const sameId = (a: RelValue, b: RelValue): boolean => {
+  const left = relId(a)
+  const right = relId(b)
+  return left !== undefined && right !== undefined && String(left) === String(right)
+}
+
+export const isAdmin = (user: PayloadRequest['user'] | User | null | undefined): boolean =>
+  user?.role === 'admin'
+
+export const adminOnly: Access = ({ req }) => isAdmin(req.user)
+
+export const loggedIn: Access = ({ req }) => Boolean(req.user)
+
+export const adminOnlyField: FieldAccess = ({ req }) => isAdmin(req.user)
+
+export const denyField: FieldAccess = () => false
+
+/*
+ * Перевірки «власник курсу» і «записаний на курс» потрібні в доступі до полів,
+ * який Payload викликає для кожного документа (і для кожного рядка масиву).
+ * Кешуємо проміс на час одного запиту, щоб не робити однакових запитів до БД.
+ */
+const requestCache = new WeakMap<PayloadRequest, Map<string, Promise<boolean>>>()
+
+const cached = (req: PayloadRequest, key: string, load: () => Promise<boolean>) => {
+  let cache = requestCache.get(req)
+  if (!cache) {
+    cache = new Map()
+    requestCache.set(req, cache)
+  }
+  let result = cache.get(key)
+  if (!result) {
+    result = load()
+    cache.set(key, result)
+  }
+  return result
+}
+
+export const isCourseOwner = (req: PayloadRequest, courseId: RelValue): Promise<boolean> => {
+  const id = relId(courseId)
+  const user = req.user
+  if (!id || !user || !isAdmin(user)) return Promise.resolve(false)
+
+  return cached(req, `owner:${id}:${user.id}`, async () => {
+    const course = await req.payload
+      .findByID({
+        collection: 'courses',
+        id,
+        depth: 0,
+        overrideAccess: true,
+        disableErrors: true,
+        select: { owner: true },
+        req,
+      })
+      .catch(() => null)
+    return Boolean(course && sameId(course.owner, user.id))
+  })
+}
+
+export const isEnrolled = (req: PayloadRequest, courseId: RelValue): Promise<boolean> => {
+  const id = relId(courseId)
+  const user = req.user
+  if (!id || !user) return Promise.resolve(false)
+
+  return cached(req, `enrolled:${id}:${user.id}`, async () => {
+    const { totalDocs } = await req.payload.count({
+      collection: 'enrollments',
+      where: { and: [{ user: { equals: user.id } }, { course: { equals: id } }] },
+      overrideAccess: true,
+      req,
+    })
+    return totalDocs > 0
+  })
+}
+
+/** Доступ до вмісту уроку: власник курсу або записаний студент. */
+export const canReadCourseContent: FieldAccess = async ({ req, doc }) => {
+  if (!req.user) return false
+  const courseId = relId(doc?.course)
+  if (!courseId) return false
+  return (await isCourseOwner(req, courseId)) || (await isEnrolled(req, courseId))
+}
+
+/** Для create: курс у вхідних даних має належати поточному викладачу. */
+export const ownsCourseInData: Access = async ({ req, data }) => {
+  if (!isAdmin(req.user)) return false
+  // Без даних (наприклад, перевірка прав для адмінки) достатньо ролі.
+  if (!data?.course) return true
+  return isCourseOwner(req, data.course)
+}
+
+/** Для read/update/delete дочірніх колекцій: лише документи власних курсів. */
+export const ownCourseChildren: Access = ({ req }) => {
+  if (!req.user || !isAdmin(req.user)) return false
+  return { 'course.owner': { equals: req.user.id } }
+}
+
+/**
+ * Опубліковане бачать усі, власник бачить і чернетки.
+ * `prefix` — шлях до курсу: '' для самих курсів, 'course.' для уроків і тестів.
+ */
+export const publishedOrOwnCourse =
+  (prefix: '' | 'course.'): Access =>
+  ({ req }) => {
+    const published: Where = { [`${prefix}status`]: { equals: 'published' } }
+    if (!req.user || !isAdmin(req.user)) return published
+    const own: Where = { [`${prefix}owner`]: { equals: req.user.id } }
+    return { or: [published, own] }
+  }

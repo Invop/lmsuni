@@ -1,0 +1,145 @@
+import { ValidationError, type CollectionConfig } from 'payload'
+
+import { adminOnly, isAdmin, publishedOrOwnCourse, relId } from '@/access'
+
+export const COURSE_TITLE_MIN = 3
+export const COURSE_TITLE_MAX = 120
+export const COURSE_DESCRIPTION_MAX = 2000
+
+export const Courses: CollectionConfig = {
+  slug: 'courses',
+  labels: { singular: 'Курс', plural: 'Курси' },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'status', 'owner', 'updatedAt'],
+  },
+  access: {
+    create: adminOnly,
+    // Опубліковані курси бачать усі; чернетки — лише власник.
+    read: publishedOrOwnCourse(''),
+    update: ({ req }) => (isAdmin(req.user) ? { owner: { equals: req.user!.id } } : false),
+    delete: ({ req }) => (isAdmin(req.user) ? { owner: { equals: req.user!.id } } : false),
+  },
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (typeof data?.title === 'string') data.title = data.title.trim()
+        return data
+      },
+    ],
+    beforeChange: [
+      // Публікація можлива лише за наявності хоча б одного уроку.
+      async ({ data, originalDoc, operation, req }) => {
+        const becomesPublished =
+          data.status === 'published' &&
+          (operation === 'create' || originalDoc?.status !== 'published')
+        if (!becomesPublished) return data
+
+        const courseId = originalDoc?.id
+        const { totalDocs } = courseId
+          ? await req.payload.count({
+              collection: 'lessons',
+              where: { course: { equals: courseId } },
+              overrideAccess: true,
+              req,
+            })
+          : { totalDocs: 0 }
+
+        if (totalDocs === 0) {
+          throw new ValidationError({
+            collection: 'courses',
+            errors: [{ path: 'status', message: 'Додайте хоча б один урок' }],
+          })
+        }
+        return data
+      },
+    ],
+    // Видалення курсу прибирає уроки, тест, записи та спроби.
+    beforeDelete: [
+      async ({ id, req }) => {
+        const context = { cascadeDelete: true }
+        for (const collection of ['test-attempts', 'enrollments', 'tests', 'lessons'] as const) {
+          await req.payload.delete({
+            collection,
+            where: { course: { equals: id } },
+            overrideAccess: true,
+            context,
+            req,
+          })
+        }
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'title',
+      label: 'Назва',
+      type: 'text',
+      required: true,
+      validate: (value: string | null | undefined) => {
+        const title = value?.trim() ?? ''
+        if (!title) return 'Вкажіть назву курсу'
+        if (title.length < COURSE_TITLE_MIN) {
+          return `Назва має містити щонайменше ${COURSE_TITLE_MIN} символи`
+        }
+        if (title.length > COURSE_TITLE_MAX) {
+          return `Назва має містити не більше ${COURSE_TITLE_MAX} символів`
+        }
+        return true
+      },
+    },
+    {
+      name: 'description',
+      label: 'Опис',
+      type: 'textarea',
+      maxLength: COURSE_DESCRIPTION_MAX,
+    },
+    {
+      name: 'status',
+      label: 'Статус',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      index: true,
+      options: [
+        { label: 'Чернетка', value: 'draft' },
+        { label: 'Опубліковано', value: 'published' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'owner',
+      label: 'Власник',
+      type: 'relationship',
+      relationTo: 'users',
+      required: true,
+      index: true,
+      // Власником стає автор; передати курс іншому через API не можна.
+      defaultValue: ({ user }) => (user ? relId(user) : undefined),
+      access: {
+        create: () => false,
+        update: () => false,
+      },
+      filterOptions: { role: { equals: 'admin' } },
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'lessons',
+      label: 'Уроки',
+      type: 'join',
+      collection: 'lessons',
+      on: 'course',
+      defaultSort: 'order',
+      defaultLimit: 0,
+    },
+    {
+      // Тест щонайбільше один: tests.course унікальне.
+      name: 'test',
+      label: 'Тест',
+      type: 'join',
+      collection: 'tests',
+      on: 'course',
+      defaultLimit: 1,
+    },
+  ],
+}
