@@ -9,6 +9,7 @@ import type { User } from '@/payload-types'
 
 let payload: Payload
 let olena: User
+let andrii: User
 let maria: User
 let taras: User
 let jsId: number
@@ -41,6 +42,7 @@ describe('data layer (seeded lms.db)', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     olena = await userByEmail('olena@lms.local')
+    andrii = await userByEmail('andrii@lms.local')
     maria = await userByEmail('maria@lms.local')
     taras = await userByEmail('taras@lms.local')
     jsId = await courseIdByTitle('Основи JavaScript')
@@ -100,6 +102,16 @@ describe('data layer (seeded lms.db)', () => {
     expect((await getCourseDetail(payload, null, String(jsId)))?.lessons).toHaveLength(4)
     expect((await getCourseDetail(payload, maria, String(jsId)))?.viewer).toBe('enrolled')
     expect((await getCourseDetail(payload, taras, String(jsId)))?.viewer).toBe('student')
+  })
+
+  it('signed-in viewers never get a draft; another teacher is just a student (R10)', async () => {
+    expect(await getCourseDetail(payload, andrii, String(pythonDraftId))).toBeNull()
+    expect(await getCourseDetail(payload, maria, String(pythonDraftId))).toBeNull()
+    expect((await getCourseDetail(payload, andrii, String(jsId)))?.viewer).toBe('student')
+  })
+
+  it("a course owner's dashboard does not list her students' enrollments", async () => {
+    expect(await getStudentCourses(payload, olena)).toEqual([])
   })
 
   it('student dashboards', async () => {
