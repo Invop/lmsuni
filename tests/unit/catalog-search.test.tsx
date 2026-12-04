@@ -29,3 +29,9 @@ it('очищення веде на /courses', async () => {
   await user.click(screen.getByRole('button', { name: 'Очистити пошук' }))
   expect(replace).toHaveBeenCalledExactlyOnceWith('/courses', { scroll: false })
 })
+
+it('форма працює без JS: GET /courses з полем q', () => {
+  render(<CatalogSearch query="" />)
+  expect(screen.getByRole('search')).toHaveAttribute('action', '/courses')
+  expect(screen.getByLabelText('Пошук за назвою курсу')).toHaveAttribute('name', 'q')
+})

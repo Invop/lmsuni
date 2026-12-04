@@ -17,14 +17,20 @@ export function parsePage(raw: RawParam): number {
   return page > 0 ? page : 1
 }
 
+// Lower-cases (Cyrillic-aware) and maps every apostrophe variant (U+0027, U+0060, U+2018,
+// U+2019, U+02BC) to U+0027. The mapping keeps the string length, so match offsets stay valid.
+export function foldForSearch(s: string): string {
+  return s.toLocaleLowerCase('uk').replace(/['`‘’ʼ]/g, "'")
+}
+
 // Filtered in JS on purpose: SQLite LIKE folds case for ASCII only, not Cyrillic.
 export function filterByTitle<T extends { title: string }>(
   items: readonly T[],
   query: string,
 ): T[] {
-  const needle = query.trim().toLocaleLowerCase('uk')
+  const needle = foldForSearch(query.trim())
   if (!needle) return [...items]
-  return items.filter((item) => item.title.toLocaleLowerCase('uk').includes(needle))
+  return items.filter((item) => foldForSearch(item.title).includes(needle))
 }
 
 export type Paginated<T> = { items: T[]; page: number; totalPages: number; total: number }

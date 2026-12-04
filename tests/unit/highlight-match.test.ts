@@ -28,4 +28,12 @@ describe('highlightMatch', () => {
     expect(highlightMatch('Фінансова грамотність', 'блокчейн')).toEqual(whole)
     expect(highlightMatch('Фінансова грамотність', '')).toEqual(whole)
   })
+
+  it('апостроф у запиті збігається з будь-яким апострофом у назві', () => {
+    expect(highlightMatch('Об’єктно-орієнтоване програмування', "об'єкт")).toEqual({
+      pre: '',
+      hit: 'Об’єкт',
+      post: 'но-орієнтоване програмування',
+    })
+  })
 })

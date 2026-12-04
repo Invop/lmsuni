@@ -22,6 +22,17 @@ describe('CatalogSearchField', () => {
 
   const input = () => screen.getByLabelText(LABEL)
 
+  it('ховає рідну кнопку очищення WebKit', () => {
+    render(<CatalogSearchField value="" onSearch={onSearch} />)
+    expect(input().className).toContain('[&::-webkit-search-cancel-button]:appearance-none')
+  })
+
+  it('name та action передаються в input і form', () => {
+    render(<CatalogSearchField value="" onSearch={onSearch} name="q" action="/courses" />)
+    expect(input()).toHaveAttribute('name', 'q')
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/courses')
+  })
+
   it('шукає через 300 мс і обрізає пробіли', async () => {
     render(<CatalogSearchField value="" onSearch={onSearch} />)
     await user.type(input(), '  python ')

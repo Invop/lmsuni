@@ -27,6 +27,22 @@ describe('filterByTitle', () => {
   it('без збігів повертає порожній масив', () => {
     expect(filterByTitle(courses, 'квантова фізика')).toEqual([])
   })
+
+  it('будь-який апостроф у запиті знаходить будь-який апостроф у назві', () => {
+    const titles = [
+      { title: 'Об’єктно-орієнтоване програмування' },
+      { title: 'Інтервʼю з користувачами' },
+      { title: "Об'єкти в JavaScript" },
+    ]
+    expect(filterByTitle(titles, "об'єкт").map((c) => c.title)).toEqual([
+      'Об’єктно-орієнтоване програмування',
+      "Об'єкти в JavaScript",
+    ])
+    expect(filterByTitle(titles, "інтерв'ю").map((c) => c.title)).toEqual([
+      'Інтервʼю з користувачами',
+    ])
+    expect(filterByTitle(titles, 'ОБ’ЄКТ')).toHaveLength(2)
+  })
 })
 
 describe('normalizeQuery', () => {

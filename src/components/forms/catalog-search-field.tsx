@@ -16,6 +16,9 @@ type CatalogSearchFieldProps = {
   onSearch: (query: string) => void
   pending?: boolean
   debounceMs?: number
+  /** Input name and form action: make a plain GET submit work before hydration or without JS. */
+  name?: string
+  action?: string
 }
 
 export function CatalogSearchField({
@@ -23,6 +26,8 @@ export function CatalogSearchField({
   onSearch,
   pending = false,
   debounceMs = 300,
+  name,
+  action,
 }: CatalogSearchFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
@@ -101,6 +106,7 @@ export function CatalogSearchField({
   return (
     <form
       role="search"
+      action={action}
       onSubmit={handleSubmit}
       className="flex w-[360px] max-w-full flex-col gap-2"
     >
@@ -115,13 +121,14 @@ export function CatalogSearchField({
         <Input
           ref={inputRef}
           id={id}
+          name={name}
           type="search"
           value={text}
           onChange={handleChange}
           placeholder={LABEL}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="h-10 pr-10 pl-9"
+          className="h-10 pr-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
         />
         {pending ? (
           <span
