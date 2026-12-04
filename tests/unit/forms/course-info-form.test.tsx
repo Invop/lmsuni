@@ -79,4 +79,43 @@ describe('CourseInfoForm', () => {
     )
     expect(await screen.findByText('Назва має містити від 3 до 120 символів')).toBeInTheDocument()
   })
+
+  describe('savedValues', () => {
+    const edited = { ...base, title: 'Python для початківців: перші кроки' }
+
+    it('savedValues ≠ defaultValues → «Є незбережені зміни», «Зберегти» активна', () => {
+      render(<CourseInfoForm onSubmit={vi.fn()} defaultValues={edited} savedValues={base} />)
+      expect(screen.getByLabelText('Назва')).toHaveValue(edited.title)
+      expect(screen.getByText('Є незбережені зміни')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Зберегти' })).toBeEnabled()
+    })
+
+    it('preview «server» з savedValues → alert, «Є незбережені зміни», «Зберегти» активна', () => {
+      render(
+        <CourseInfoForm
+          onSubmit={vi.fn()}
+          defaultValues={edited}
+          savedValues={base}
+          preview="server"
+        />,
+      )
+      expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося зберегти зміни')
+      expect(screen.getByText('Є незбережені зміни')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Зберегти' })).toBeEnabled()
+    })
+
+    it('успішне збереження робить надіслані значення збереженими', async () => {
+      const user = userEvent.setup()
+      render(
+        <CourseInfoForm
+          onSubmit={async () => ({ ok: true })}
+          defaultValues={edited}
+          savedValues={base}
+        />,
+      )
+      await user.click(screen.getByRole('button', { name: 'Зберегти' }))
+      expect(await screen.findByText('Зміни збережено')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Зберегти' })).toBeDisabled()
+    })
+  })
 })

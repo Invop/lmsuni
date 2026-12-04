@@ -17,12 +17,17 @@ import { courseSchema, type CourseValues } from '@/lib/validation/course'
 export function CourseInfoForm({
   onSubmit,
   defaultValues,
+  savedValues,
   preview,
-}: FormProps<CourseValues> & { defaultValues: CourseValues }) {
+}: FormProps<CourseValues> & { defaultValues: CourseValues; savedValues?: CourseValues }) {
   const flow = useSubmitFlow({ preview })
   const form = useForm<CourseValues>({
     resolver: zodResolver(courseSchema),
-    defaultValues,
+    // With `savedValues`, the form starts at `defaultValues` but dirtiness is measured
+    // against the stored course values.
+    defaultValues: savedValues ?? defaultValues,
+    values: savedValues ? defaultValues : undefined,
+    resetOptions: savedValues ? { keepDefaultValues: true } : undefined,
   })
 
   useEffect(() => {
@@ -37,7 +42,7 @@ export function CourseInfoForm({
 
   const submit = form.handleSubmit(async (values) => {
     const result = await flow.run(() => onSubmit(values))
-    if (result?.ok) form.reset(values)
+    if (result?.ok) form.reset(values, { keepDefaultValues: false })
   })
 
   return (

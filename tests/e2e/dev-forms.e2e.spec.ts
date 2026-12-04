@@ -30,6 +30,42 @@ for (const slug of SLUGS) {
   })
 }
 
+// Messages the design shows in each form's «Помилки валідації» column. 11b extends this for F5–F8.
+const VALIDATION_MESSAGES: Record<string, string[]> = {
+  register: [
+    "Ім'я має містити від 2 до 60 символів",
+    'Введіть коректний email, наприклад name@example.com',
+    'Пароль має містити щонайменше 8 символів',
+    'Паролі не збігаються',
+  ],
+  login: ['Вкажіть email', 'Вкажіть пароль'],
+  'create-course': [
+    'Вкажіть назву курсу',
+    'Опис має містити не більше 2000 символів',
+    'Назва має містити від 3 до 120 символів',
+  ],
+  'course-info': [
+    'Вкажіть назву курсу',
+    'Опис має містити не більше 2000 символів',
+    'Назва має містити від 3 до 120 символів',
+  ],
+}
+
+for (const [slug, messages] of Object.entries(VALIDATION_MESSAGES)) {
+  test(`${slug} validation column shows every rule's message`, async ({ page }) => {
+    await page.goto(`${BASE}/dev/forms/${slug}`)
+    const column = page.getByRole('region', { name: 'Помилки валідації' })
+    for (const message of messages) await expect(column.getByText(message).first()).toBeVisible()
+  })
+}
+
+test('course-info server column keeps the form dirty', async ({ page }) => {
+  await page.goto(`${BASE}/dev/forms/course-info`)
+  const column = page.getByRole('region', { name: 'Серверна помилка' })
+  await expect(column.getByText('Є незбережені зміни')).toBeVisible()
+  await expect(column.getByRole('button', { name: 'Зберегти' })).toBeEnabled()
+})
+
 test('register live column reports a taken email', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/register`)
   const live = page.getByRole('region', { name: 'Порожня' })

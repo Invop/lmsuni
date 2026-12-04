@@ -24,11 +24,20 @@ const B: CourseValues = { ...BASE, title: 'Ок' }
 
 const TOAST_MS = 3000
 
-function Frame({ preview, values }: { preview?: FormPreview; values: CourseValues }) {
+function Frame({
+  preview,
+  values,
+  saved,
+}: {
+  preview?: FormPreview
+  values: CourseValues
+  saved?: CourseValues
+}) {
   return (
     <CourseInfoForm
       preview={preview}
       defaultValues={values}
+      savedValues={saved}
       onSubmit={async () => ({ ok: true })}
     />
   )
@@ -71,20 +80,20 @@ export function CourseInfoShowcase() {
       </StateColumn>
       <StateColumn n={2} label="Помилки валідації">
         <ColumnItem caption="а) Назву стерто, опис 2050 символів">
-          <Frame preview="errors" values={A} />
+          <Frame preview="errors" values={A} saved={BASE} />
         </ColumnItem>
         <ColumnItem caption="б) Назва коротша за 3 символи">
-          <Frame preview="errors" values={B} />
+          <Frame preview="errors" values={B} saved={BASE} />
         </ColumnItem>
       </StateColumn>
       <StateColumn n={3} label="Серверна помилка">
         <ColumnItem>
-          <Frame preview="server" values={EDITED} />
+          <Frame preview="server" values={EDITED} saved={BASE} />
         </ColumnItem>
       </StateColumn>
       <StateColumn n={4} label="Надсилання">
         <ColumnItem>
-          <Frame preview="submitting" values={EDITED} />
+          <Frame preview="submitting" values={EDITED} saved={BASE} />
         </ColumnItem>
       </StateColumn>
       <StateColumn n={5} label="Успіх">
