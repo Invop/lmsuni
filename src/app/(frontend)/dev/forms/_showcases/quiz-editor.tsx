@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { QuizEditorForm } from '@/components/forms/quiz-editor-form'
 import type { FormPreview } from '@/components/forms/types'
+import { formatPercent } from '@/lib/format'
 import type { QuizInput, QuizOutput } from '@/lib/validation/quiz'
 
 import { ColumnItem, StateColumn } from '../_components/state-column'
@@ -55,7 +56,7 @@ function Frame({
 }
 
 const toastText = (count: number, score: number) =>
-  `Тест збережено: ${count} пит., прохідний бал ${score}%`
+  `Тест збережено: ${count} пит., прохідний бал ${formatPercent(score)}`
 
 function LiveColumn() {
   const [toast, setToast] = useState<string | null>(null)

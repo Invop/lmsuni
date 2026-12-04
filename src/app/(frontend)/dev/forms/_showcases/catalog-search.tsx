@@ -56,7 +56,7 @@ function ResultRows({ applied, onReset }: { applied: string; onReset: () => void
         <SearchX className="size-[22px] text-muted-foreground" aria-hidden />
         <p className="text-sm font-semibold">Нічого не знайдено за запитом «{applied}»</p>
         <p className="text-[13px] text-muted-foreground">
-          Перевірте написання або спробуйте іншу назву.
+          Перевірте написання або спробуйте коротший запит — пошук іде за назвою курсу.
         </p>
         <Button type="button" variant="outline" size="sm" onClick={onReset}>
           Скинути пошук

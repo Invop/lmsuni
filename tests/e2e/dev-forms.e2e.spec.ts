@@ -153,6 +153,9 @@ test('catalog-search live column finds courses case-insensitively', async ({ pag
   await expect(live.locator('mark').first()).toHaveText('Основи')
   await live.getByRole('searchbox', { name: 'Пошук за назвою курсу' }).fill('блокчейн')
   await expect(live.getByText('Нічого не знайдено за запитом «блокчейн»')).toBeVisible()
+  await expect(
+    live.getByText('Перевірте написання або спробуйте коротший запит — пошук іде за назвою курсу.'),
+  ).toBeVisible()
   await live.getByRole('button', { name: 'Скинути пошук' }).click()
   await expect(live.getByRole('searchbox')).toHaveValue('')
 })
