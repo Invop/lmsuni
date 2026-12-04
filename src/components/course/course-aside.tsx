@@ -34,22 +34,24 @@ export function CourseAside({
           <span>Навчання у власному темпі</span>
         </li>
       </ul>
-      <Separator />
       {viewer === 'guest' && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-zinc-600">
-            Увійдіть, щоб записатися на курс і зберігати прогрес.
-          </p>
-          <Button asChild className="h-10 w-full">
-            <Link href={routes.login}>Увійдіть, щоб записатися</Link>
-          </Button>
-          <p className="flex justify-center gap-1 text-[13px] text-muted-foreground">
-            Немає облікового запису?
-            <Link href={routes.register} className="font-medium text-primary">
-              Зареєструватися
-            </Link>
-          </p>
-        </div>
+        <>
+          <Separator />
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-zinc-600">
+              Увійдіть, щоб записатися на курс і зберігати прогрес.
+            </p>
+            <Button asChild className="h-10 w-full">
+              <Link href={routes.login}>Увійдіть, щоб записатися</Link>
+            </Button>
+            <p className="flex justify-center gap-1 text-[13px] text-muted-foreground">
+              Немає облікового запису?
+              <Link href={routes.register} className="font-medium text-primary">
+                Зареєструватися
+              </Link>
+            </p>
+          </div>
+        </>
       )}
     </Card>
   )

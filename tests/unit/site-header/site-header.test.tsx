@@ -15,6 +15,10 @@ describe('SiteHeader', () => {
   it('guest header', () => {
     render(<SiteHeader user={null} />)
     expect(screen.getByRole('link', { name: 'LMS' })).toHaveAttribute('href', '/courses')
+    expect(screen.getByRole('link', { name: 'LMS' }).querySelector('svg')).toHaveAttribute(
+      'width',
+      '20',
+    )
     expect(screen.getByRole('link', { name: 'Увійти' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Зареєструватися' })).toHaveAttribute(
       'href',

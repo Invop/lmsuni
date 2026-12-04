@@ -7,12 +7,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 function SkeletonCard() {
   return (
     <div className="flex h-[224px] flex-col gap-3 rounded-xl border bg-white p-6">
-      <Skeleton className="h-4 w-[78%]" />
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-[86%]" />
-      <Skeleton className="h-4 w-[40%]" />
-      <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3">
-        <Skeleton className="h-4 w-[30%]" />
+      <Skeleton className="h-5 w-[78%]" />
+      <Skeleton className="h-3.5 w-full" />
+      <Skeleton className="h-3.5 w-[86%]" />
+      <Skeleton className="h-3.5 w-[40%]" />
+      <div className="mt-auto flex items-center justify-between">
+        <Skeleton className="h-3.5 w-[30%]" />
         <Skeleton className="h-[22px] w-12" />
       </div>
     </div>
@@ -27,7 +27,7 @@ export default function CatalogLoading() {
           <div className="relative w-[360px] max-w-full">
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               disabled

@@ -18,7 +18,7 @@ export function SiteHeader({ user }: { user: Pick<User, 'name' | 'email' | 'role
             aria-hidden
             className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
           >
-            <GraduationCap size={18} />
+            <GraduationCap size={20} />
           </span>
           <span className="text-lg font-bold tracking-tight">LMS</span>
         </Link>

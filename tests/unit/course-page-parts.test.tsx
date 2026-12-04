@@ -43,7 +43,8 @@ describe('CourseAside', () => {
   const facts = { lessonsLine: '2 уроки: 1 текстовий і 1 відео', testLine }
 
   it('guest gets the login CTA', () => {
-    render(<CourseAside {...facts} viewer="guest" />)
+    const { container } = render(<CourseAside {...facts} viewer="guest" />)
+    expect(container.querySelector('[data-slot="separator"]')).not.toBeNull()
     expect(screen.getByRole('link', { name: 'Увійдіть, щоб записатися' })).toHaveAttribute(
       'href',
       '/login',
@@ -55,7 +56,8 @@ describe('CourseAside', () => {
   })
 
   it('enrolled viewer gets no CTA but keeps the facts', () => {
-    render(<CourseAside {...facts} viewer="enrolled" />)
+    const { container } = render(<CourseAside {...facts} viewer="enrolled" />)
+    expect(container.querySelector('[data-slot="separator"]')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Увійдіть, щоб записатися' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Зареєструватися' })).toBeNull()
     expect(screen.getByText('Навчання у власному темпі')).toBeInTheDocument()
