@@ -9,7 +9,10 @@ const PASSING_SCORE_MESSAGE = 'Прохідний бал має бути від 
 const questionSchema = z
   .object({
     text: z.string().trim().min(1, 'Введіть текст питання'),
-    options: z.array(z.object({ text: z.string().trim().min(1, 'Введіть текст варіанта') })),
+    options: z
+      .array(z.object({ text: z.string().trim().min(1, 'Введіть текст варіанта') }))
+      .min(MIN_OPTIONS, 'Мінімум 2 варіанти')
+      .max(MAX_OPTIONS, 'Максимум 5 варіантів'),
     correct: z.number().int().nullable(),
   })
   .refine((q) => q.correct !== null && q.correct >= 0 && q.correct < q.options.length, {

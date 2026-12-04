@@ -39,6 +39,26 @@ describe('quizSchema', () => {
     ).toEqual({ 'questions.0.correct': 'Позначте правильну відповідь' })
   })
 
+  const optionsOf = (n: number) => Array.from({ length: n }, () => ({ text: 'a' }))
+  const withOptions = (options: { text: string }[], correct: number | null) =>
+    errorsOf(quizSchema, { passingScore: '60', questions: [{ text: 'q', options, correct }] })
+
+  it('вимагає щонайменше 2 варіанти', () => {
+    expect(withOptions(optionsOf(1), 0)).toEqual({ 'questions.0.options': 'Мінімум 2 варіанти' })
+  })
+
+  it('дозволяє щонайбільше 5 варіантів', () => {
+    expect(withOptions(optionsOf(6), 0)).toEqual({ 'questions.0.options': 'Максимум 5 варіантів' })
+    expect(withOptions(optionsOf(5), 4)).toEqual({})
+  })
+
+  it('порожній список варіантів повідомляє про мінімум, а решта помилок лишається', () => {
+    expect(withOptions([], null)).toEqual({
+      'questions.0.options': 'Мінімум 2 варіанти',
+      'questions.0.correct': 'Позначте правильну відповідь',
+    })
+  })
+
   it('перетворює прохідний бал на число', () => {
     expect(
       quizSchema.parse({
