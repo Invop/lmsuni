@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
+import { waitForHydration } from '../e2e/hydration'
 
 export interface LoginOptions {
   page: Page
@@ -19,6 +20,7 @@ export async function login({
   user,
 }: LoginOptions): Promise<void> {
   await page.goto(`${serverURL}/admin/login`)
+  await waitForHydration(page)
 
   await page.fill('#field-email', user.email)
   await page.fill('#field-password', user.password)

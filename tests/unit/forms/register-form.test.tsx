@@ -12,6 +12,11 @@ const ok = {
 }
 
 describe('RegisterForm', () => {
+  it('posts natively before hydration, so values never reach the URL', () => {
+    const { container } = render(<RegisterForm onSubmit={vi.fn()} />)
+    expect(container.querySelector('form')).toHaveAttribute('method', 'post')
+  })
+
   it('shows every rule at once in the «errors» preview', async () => {
     render(
       <RegisterForm

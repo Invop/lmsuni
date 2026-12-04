@@ -36,7 +36,7 @@ export function CreateCourseForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {flow.error ? (
           <FormAlert
             title="Не вдалося створити курс"

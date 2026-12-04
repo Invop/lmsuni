@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { waitForHydration } from './hydration'
 
 const BASE = 'http://localhost:3000'
 
@@ -93,6 +94,7 @@ for (const [slug, messages] of Object.entries(VALIDATION_MESSAGES)) {
 
 test('course-info server column keeps the form dirty', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/course-info`)
+  await waitForHydration(page)
   const column = page.getByRole('region', { name: 'Серверна помилка' })
   await expect(column.getByText('Є незбережені зміни')).toBeVisible()
   await expect(column.getByRole('button', { name: 'Зберегти' })).toBeEnabled()
@@ -100,6 +102,7 @@ test('course-info server column keeps the form dirty', async ({ page }) => {
 
 test('register live column reports a taken email', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/register`)
+  await waitForHydration(page)
   const live = page.getByRole('region', { name: 'Порожня' })
   await live.getByLabel("Ім'я").fill('Олена Коваль')
   await live.getByLabel('Email').fill('taken@example.com')
@@ -115,6 +118,7 @@ test('unknown form slug is a 404', async ({ page }) => {
 
 test('lesson live column adds the lesson to the list', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/lesson`)
+  await waitForHydration(page)
   const live = page.getByRole('region', { name: 'Порожня' })
   await live.getByLabel('Назва').fill('Робота з файлами CSV')
   await live.getByLabel('Текст уроку').fill('Модуль csv входить до стандартної бібліотеки Python.')
@@ -126,6 +130,7 @@ test('lesson live column adds the lesson to the list', async ({ page }) => {
 
 test('quiz-take live column grades the attempt', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/quiz-take`)
+  await waitForHydration(page)
   const live = page.getByRole('region', { name: 'Порожня' })
   await live.getByRole('button', { name: 'Завершити тест' }).click()
   await expect(live.getByText('Без відповіді: 5')).toBeVisible()
@@ -141,6 +146,7 @@ test('quiz-take live column grades the attempt', async ({ page }) => {
 
 test('catalog-search live column finds courses case-insensitively', async ({ page }) => {
   await page.goto(`${BASE}/dev/forms/catalog-search`)
+  await waitForHydration(page)
   const live = page.getByRole('region', { name: 'Порожня' })
   await live.getByRole('searchbox', { name: 'Пошук за назвою курсу' }).fill('ОСНОВИ')
   await expect(live.getByText('Знайдено 2 курси за запитом «ОСНОВИ»')).toBeVisible()

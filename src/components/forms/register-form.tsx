@@ -64,7 +64,7 @@ export function RegisterForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {flow.error === 'unknown' ? (
           <FormAlert title="Не вдалося зареєструватися. Спробуйте ще раз." />
         ) : null}

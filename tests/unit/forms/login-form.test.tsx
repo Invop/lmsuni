@@ -7,6 +7,11 @@ import { LoginForm } from '@/components/forms/login-form'
 const creds = { email: 'olena.koval@example.com', password: 'olena-2026' }
 
 describe('LoginForm', () => {
+  it('posts natively before hydration, so values never reach the URL', () => {
+    const { container } = render(<LoginForm onSubmit={vi.fn()} />)
+    expect(container.querySelector('form')).toHaveAttribute('method', 'post')
+  })
+
   it('empty submit → «Вкажіть email», «Вкажіть пароль», no call', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()

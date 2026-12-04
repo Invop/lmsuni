@@ -119,7 +119,7 @@ export function QuizTakeForm({
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
+    <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-3.5">
       {questions.map((q, i) => {
         const error = Array.isArray(fieldErrors) ? fieldErrors[i]?.message : undefined
         const headingId = `quiz-q-${q.id}`

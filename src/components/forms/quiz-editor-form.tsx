@@ -243,7 +243,7 @@ export function QuizEditorForm({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={submit} noValidate className="flex flex-col gap-[18px]">
+          <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-[18px]">
             {flow.error ? (
               <FormAlert
                 title="Не вдалося зберегти тест"

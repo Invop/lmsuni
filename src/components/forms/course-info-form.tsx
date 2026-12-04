@@ -53,7 +53,7 @@ export function CourseInfoForm({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
             {flow.error ? (
               <FormAlert
                 title="Не вдалося зберегти зміни"

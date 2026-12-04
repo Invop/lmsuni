@@ -90,7 +90,7 @@ export function LessonForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} noValidate className="flex flex-col">
+      <form method="post" onSubmit={submit} noValidate className="flex flex-col">
         <div className="flex flex-col gap-[18px] p-6">
           {flow.error ? (
             <FormAlert

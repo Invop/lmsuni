@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { waitForHydration } from './hydration'
 
 const BASE = 'http://localhost:3000'
 
@@ -12,6 +13,7 @@ test.describe('Dashboard and end-to-end flows', () => {
     await page.goto(`${BASE}/courses`)
     await page.getByRole('link', { name: /Основи JavaScript/ }).click()
     await page.getByRole('link', { name: 'Увійдіть, щоб записатися' }).click()
+    await waitForHydration(page)
     await page.getByLabel('Email').fill('maria@lms.local')
     await page.getByLabel('Пароль').fill('password123')
     await page.getByRole('button', { name: 'Увійти' }).click()
@@ -35,6 +37,7 @@ test.describe('Dashboard and end-to-end flows', () => {
 
   test('teacher is sent to the interim course list', async ({ page }) => {
     await page.goto(`${BASE}/login`)
+    await waitForHydration(page)
     await page.getByLabel('Email').fill('olena@lms.local')
     await page.getByLabel('Пароль').fill('password123')
     await page.getByRole('button', { name: 'Увійти' }).click()

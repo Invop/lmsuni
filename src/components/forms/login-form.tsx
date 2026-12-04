@@ -60,7 +60,7 @@ export function LoginForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {flow.error === 'invalid-credentials' ? (
           <FormAlert title="Невірний email або пароль" />
         ) : flow.error === 'unknown' ? (
