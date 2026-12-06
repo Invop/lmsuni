@@ -1,6 +1,10 @@
 import { test, expect, Page } from '@playwright/test'
+import { getPayload } from 'payload'
+
+import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { seededCourse } from '../helpers/student'
 
 test.describe('Admin Panel', () => {
   let page: Page
@@ -70,13 +74,15 @@ test.describe('Admin Panel', () => {
       user: { email: 'olena@lms.local', password: 'password123' },
     })
 
-    await teacherPage.goto('http://localhost:3000/admin/collections/courses')
-    await teacherPage.getByText('Основи JavaScript').first().click()
-    // the admin resolves student names only for rows that have been scrolled into view
-    await teacherPage.getByRole('heading', { name: 'Студенти' }).scrollIntoViewIfNeeded()
-    const row = teacherPage.getByRole('row').filter({ hasText: 'Марія Шевченко' })
-    await expect(row).toBeVisible()
-    await expect(row).toContainText('40')
+    // open the course by id: a click in the list can land before it hydrates and not navigate
+    const js = await seededCourse(await getPayload({ config }), 'Основи JavaScript')
+    await teacherPage.goto(`http://localhost:3000/admin/collections/courses/${js.id}`)
+    // the admin resolves a student's name only once their row is in view; the join tables load
+    // after the page, so wait for the row itself before scrolling to it
+    const row = teacherPage.locator('#field-students tbody tr').first()
+    await row.scrollIntoViewIfNeeded()
+    await expect(row).toContainText('Марія Шевченко')
+    await expect(row.getByRole('cell', { name: '40', exact: true })).toBeVisible()
     await context.close()
   })
 })
