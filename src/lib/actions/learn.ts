@@ -4,8 +4,8 @@ import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import type { ActionResult } from '@/components/forms/types'
+import { enroll, setLessonDone } from '@/lib/data/learn-writes'
 import { getPayloadClient } from '@/lib/data/payload'
-import { enroll } from '@/lib/data/learn-writes'
 import { getCurrentUser } from '@/lib/data/session'
 import { routes } from '@/lib/routes'
 
@@ -25,4 +25,23 @@ export async function enrollAction(
     return { ok: true }
   }
   return { ok: false, error: 'unknown' }
+}
+
+export async function setLessonDoneAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const user = await getCurrentUser()
+  if (!user) redirect(routes.login)
+
+  const lessonId = Number(formData.get('lessonId'))
+  const done = formData.get('done')
+  if (!Number.isSafeInteger(lessonId) || (done !== 'true' && done !== 'false')) {
+    return { ok: false, error: 'unknown' }
+  }
+
+  const result = await setLessonDone(await getPayloadClient(), user, lessonId, done === 'true')
+  if (!result.ok) return { ok: false, error: 'unknown' }
+  refresh()
+  return { ok: true }
 }

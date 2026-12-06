@@ -22,6 +22,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { VideoEmbed } from '@/components/video-embed'
 import { applyMarkdown, type MarkdownAction } from '@/lib/markdown-toolbar'
 import { lessonSchema, type LessonValues } from '@/lib/validation/lesson'
 import { parseVideoUrl } from '@/lib/video'
@@ -194,16 +195,7 @@ export function LessonForm({
                       <FormDescription>YouTube або Vimeo.</FormDescription>
                     )}
                     {video ? (
-                      <div className="mt-1 aspect-video overflow-hidden rounded-lg bg-zinc-900">
-                        <iframe
-                          title="Прев'ю відео"
-                          src={video.embedUrl}
-                          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                          allowFullScreen
-                          loading="lazy"
-                          className="size-full border-0"
-                        />
-                      </div>
+                      <VideoEmbed src={video.embedUrl} title="Прев'ю відео" className="mt-1" />
                     ) : (
                       <div className="mt-1 flex aspect-video flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed p-3 text-center text-[13px] text-muted-foreground">
                         <Video className="size-5" />
