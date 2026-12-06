@@ -36,11 +36,31 @@ export const Enrollments: CollectionConfig = {
     },
     // Позначки пройдених уроків змінює лише студент і лише у своєму записі;
     // запис колишнього студента, який став викладачем, заморожений.
-    update: ({ req }) => (req.user?.role === 'user' ? { user: { equals: req.user.id } } : false),
-    // Запис видаляється лише разом із курсом (каскад працює з overrideAccess).
-    delete: () => false,
+    // Суперадмін правий завжди.
+    update: ({ req }) => {
+      if (isSuperAdmin(req.user)) return true
+      return req.user?.role === 'user' ? { user: { equals: req.user.id } } : false
+    },
+    // Видаляє суперадмін; решту записів прибирає каскад курсу чи акаунта (overrideAccess).
+    delete: ({ req }) => isSuperAdmin(req.user),
   },
   hooks: {
+    // Разом із записом зникають спроби студента на цьому курсі. `context` тут не читаємо:
+    // масове видалення ділить один `req`, і прапорець каскаду з першого рядка лишився б
+    // і для наступних. Всередині каскаду курсу чи акаунта спроб уже немає, запит нічого не видалить.
+    afterDelete: [
+      async ({ doc, req }) => {
+        await req.payload.delete({
+          collection: 'test-attempts',
+          where: {
+            and: [{ user: { equals: relId(doc.user) } }, { course: { equals: relId(doc.course) } }],
+          },
+          overrideAccess: true,
+          context: { cascadeDelete: true },
+          req,
+        })
+      },
+    ],
     beforeChange: [
       async ({ data, operation, originalDoc, req }) => {
         const courseId = relId(data.course ?? originalDoc?.course)

@@ -10,6 +10,7 @@ import {
   relId,
   studentOnly,
 } from '@/access'
+import { recomputeBestTestScore } from '@/collections/hooks/best-test-score'
 import { gradeAttempt } from '@/lib/grading'
 import { isTestPassed } from '@/lib/progress'
 
@@ -34,7 +35,7 @@ export const TestAttempts: CollectionConfig = {
       return own
     },
     update: () => false,
-    delete: () => false,
+    delete: ({ req }) => isSuperAdmin(req.user),
   },
   hooks: {
     beforeChange: [
@@ -118,6 +119,13 @@ export const TestAttempts: CollectionConfig = {
           })
         }
         return doc
+      },
+    ],
+    afterDelete: [
+      // Запис на курс видаляється разом зі спробами: перераховувати нічого.
+      async ({ doc, req, context }) => {
+        if (context.cascadeDelete) return
+        await recomputeBestTestScore(req, Number(relId(doc.user)), Number(relId(doc.course)))
       },
     ],
   },
