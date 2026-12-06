@@ -1,7 +1,7 @@
 import { ValidationError, type CollectionConfig, type FieldAccess } from 'payload'
 
 import {
-  isCourseOwner,
+  managesCourse,
   ownCourseChildren,
   ownCourseOptions,
   ownCoursesBaseFilter,
@@ -13,8 +13,8 @@ export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 5
 export const DEFAULT_PASSING_SCORE = 60
 
-// Правильні відповіді не передаються на клієнт: бачить лише власник курсу.
-const answersVisibleToOwner: FieldAccess = ({ req, doc }) => isCourseOwner(req, doc?.course)
+// Правильні відповіді не передаються на клієнт: бачать лише суперадмін і власник курсу.
+const answersVisibleToOwner: FieldAccess = ({ req, doc }) => managesCourse(req, doc?.course)
 
 type QuestionInput = { options?: { isCorrect?: boolean | null }[] | null }
 

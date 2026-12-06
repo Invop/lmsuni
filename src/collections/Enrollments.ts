@@ -4,6 +4,7 @@ import {
   adminOnlyField,
   denyField,
   isAdmin,
+  isSuperAdmin,
   ownCourseOptions,
   ownCoursesBaseFilter,
   relId,
@@ -28,6 +29,7 @@ export const Enrollments: CollectionConfig = {
     create: studentOnly,
     read: ({ req }) => {
       if (!req.user) return false
+      if (isSuperAdmin(req.user)) return true
       const own = { user: { equals: req.user.id } }
       if (isAdmin(req.user)) return { or: [own, { 'course.owner': { equals: req.user.id } }] }
       return own

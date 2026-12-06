@@ -6,6 +6,7 @@ import { enroll, submitAttempt } from '@/lib/data/learn-writes'
 import type { User } from '@/payload-types'
 
 import { createStudent, removeStudent } from '../helpers/student'
+import { createSuperAdmin, removeSuperAdmin } from '../helpers/superadmin'
 import { createCourseFor, createTeacher, removeTeacher } from '../helpers/teacher'
 
 let payload: Payload
@@ -13,6 +14,7 @@ let olena: User
 let maria: User
 let T: User
 let S: User
+let SA: User
 
 const fakeReq = (user: User | null) => ({ user, payload }) as unknown as PayloadRequest
 const listArgs = (user: User | null) => ({ req: fakeReq(user), limit: 10, page: 1, sort: '' })
@@ -41,9 +43,11 @@ beforeAll(async () => {
   maria = await userByEmail('maria@lms.local')
   T = (await createTeacher(payload, 'admin-config')).user
   S = (await createStudent(payload, 'admin-config')).user
+  SA = (await createSuperAdmin(payload, 'admin-config')).user
 })
 
 afterAll(async () => {
+  await removeSuperAdmin(payload, SA.id)
   await removeStudent(payload, S.id)
   await removeTeacher(payload, T.id)
 })
@@ -86,6 +90,21 @@ describe('admin configuration', () => {
     expect(await testOpts({ user: olena } as FilterOptionsProps)).toEqual({
       'course.owner': { equals: olena.id },
     })
+  })
+
+  it("the superadmin's lists and course pickers are not filtered", async () => {
+    for (const slug of ['courses', 'lessons', 'tests', 'enrollments', 'test-attempts'] as const) {
+      expect(await payload.collections[slug].config.admin.baseFilter!(listArgs(SA))).toBeNull()
+    }
+    for (const [slug, name] of [
+      ['lessons', 'course'],
+      ['tests', 'course'],
+      ['enrollments', 'course'],
+      ['test-attempts', 'course'],
+      ['test-attempts', 'test'],
+    ] as const) {
+      expect(await filterOf(slug, name)({ user: SA } as FilterOptionsProps)).toBe(true)
+    }
   })
 
   it('the preview opens the course on the site', async () => {

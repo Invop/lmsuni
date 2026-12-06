@@ -1,6 +1,6 @@
 import type { FieldHook, PayloadRequest } from 'payload'
 
-import { isAdmin, isCourseOwner, relId, requestCached } from '@/access'
+import { managesCourse, relId, requestCached } from '@/access'
 import { computeProgress, isTestPassed } from '@/lib/progress'
 
 type CourseStats = { lessonIds: number[]; passingScore: number | null }
@@ -35,13 +35,12 @@ export const courseStats = (req: PayloadRequest, courseId: number): Promise<Cour
   })
 
 /**
- * Віртуальне «Прогрес, %» запису. Рахується лише для власника курсу;
+ * Віртуальне «Прогрес, %» запису. Рахується лише для суперадміна й власника курсу;
  * студент, гість і чужий викладач не отримують ні значення, ні запитів до БД.
  */
 export const enrollmentProgress: FieldHook = async ({ req, siblingData }) => {
-  if (!isAdmin(req.user)) return undefined
   const courseId = relId(siblingData?.course)
-  if (!courseId || !(await isCourseOwner(req, courseId))) return undefined
+  if (!courseId || !(await managesCourse(req, courseId))) return undefined
 
   const { lessonIds, passingScore } = await courseStats(req, Number(courseId))
   const completed = (siblingData.completedLessons ?? []) as Parameters<typeof relId>[0][]

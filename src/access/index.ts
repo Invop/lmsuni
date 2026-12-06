@@ -66,9 +66,11 @@ export const requestCached = <T>(
   return result
 }
 
-export const isCourseOwner = (req: PayloadRequest, courseId: RelValue): Promise<boolean> => {
+/** Суперадмін керує будь-яким курсом (без запиту до БД), викладач лише власним. */
+export const managesCourse = (req: PayloadRequest, courseId: RelValue): Promise<boolean> => {
   const id = relId(courseId)
   const user = req.user
+  if (isSuperAdmin(user)) return Promise.resolve(true)
   if (!id || !user || !isAdmin(user)) return Promise.resolve(false)
 
   return requestCached(req, `owner:${id}:${user.id}`, async () => {
@@ -103,35 +105,38 @@ export const isEnrolled = (req: PayloadRequest, courseId: RelValue): Promise<boo
   })
 }
 
-/** Доступ до вмісту уроку: власник курсу або записаний студент. */
+/** Доступ до вмісту уроку: суперадмін, власник курсу або записаний студент. */
 export const canReadCourseContent: FieldAccess = async ({ req, doc }) => {
   if (!req.user) return false
   const courseId = relId(doc?.course)
   if (!courseId) return false
-  return (await isCourseOwner(req, courseId)) || (await isEnrolled(req, courseId))
+  return (await managesCourse(req, courseId)) || (await isEnrolled(req, courseId))
 }
 
-/** Для create: курс у вхідних даних має належати поточному викладачу. */
+/** Для create: курс у вхідних даних має належати поточному викладачу; суперадміну дозволено будь-який. */
 export const ownsCourseInData: Access = async ({ req, data }) => {
+  if (isSuperAdmin(req.user)) return true
   if (!isAdmin(req.user)) return false
   // Без даних (наприклад, перевірка прав для адмінки) достатньо ролі.
   if (!data?.course) return true
-  return isCourseOwner(req, data.course)
+  return managesCourse(req, data.course)
 }
 
-/** Для read/update/delete дочірніх колекцій: лише документи власних курсів. */
+/** Для read/update/delete дочірніх колекцій: суперадміну все, викладачу лише документи власних курсів. */
 export const ownCourseChildren: Access = ({ req }) => {
+  if (isSuperAdmin(req.user)) return true
   if (!req.user || !isAdmin(req.user)) return false
   return { 'course.owner': { equals: req.user.id } }
 }
 
 /**
- * Опубліковане бачать усі, власник бачить і чернетки.
+ * Опубліковане бачать усі, власник бачить і чернетки, суперадмін бачить усе.
  * `prefix` — шлях до курсу: '' для самих курсів, 'course.' для уроків і тестів.
  */
 export const publishedOrOwnCourse =
   (prefix: '' | 'course.'): Access =>
   ({ req }) => {
+    if (isSuperAdmin(req.user)) return true
     const published: Where = { [`${prefix}status`]: { equals: 'published' } }
     if (!req.user || !isAdmin(req.user)) return published
     const own: Where = { [`${prefix}owner`]: { equals: req.user.id } }

@@ -1,18 +1,26 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
 import {
-  adminOnly,
   isAdmin,
-  isCourseOwner,
+  isSuperAdmin,
+  managesCourse,
   ownCoursesBaseFilter,
   publishedOrOwnCourse,
   relId,
+  staffOnly,
+  superAdminOnlyField,
 } from '@/access'
 import { routes } from '@/lib/routes'
 
 export const COURSE_TITLE_MIN = 3
 export const COURSE_TITLE_MAX = 120
 export const COURSE_DESCRIPTION_MAX = 2000
+
+/** Суперадмін змінює й видаляє будь-який курс, викладач лише власний. */
+const ownCourses = (user: Parameters<typeof isAdmin>[0]) => {
+  if (isSuperAdmin(user)) return true
+  return isAdmin(user) ? { owner: { equals: user!.id } } : false
+}
 
 export const Courses: CollectionConfig = {
   slug: 'courses',
@@ -24,11 +32,11 @@ export const Courses: CollectionConfig = {
     preview: (doc) => `${process.env.NEXT_PUBLIC_SERVER_URL ?? ''}${routes.course(String(doc.id))}`,
   },
   access: {
-    create: adminOnly,
+    create: staffOnly,
     // Опубліковані курси бачать усі; чернетки — лише власник.
     read: publishedOrOwnCourse(''),
-    update: ({ req }) => (isAdmin(req.user) ? { owner: { equals: req.user!.id } } : false),
-    delete: ({ req }) => (isAdmin(req.user) ? { owner: { equals: req.user!.id } } : false),
+    update: ({ req }) => ownCourses(req.user),
+    delete: ({ req }) => ownCourses(req.user),
   },
   hooks: {
     beforeValidate: [
@@ -124,11 +132,12 @@ export const Courses: CollectionConfig = {
       relationTo: 'users',
       required: true,
       index: true,
-      // Власником стає автор; передати курс іншому через API не можна.
-      defaultValue: ({ user }) => (user ? relId(user) : undefined),
+      // Викладач стає власником свого курсу й не може його передати; суперадмін
+      // обирає викладача сам (за замовчуванням порожньо: без вибору буде помилка).
+      defaultValue: ({ user }) => (isAdmin(user) ? relId(user) : undefined),
       access: {
-        create: () => false,
-        update: () => false,
+        create: superAdminOnlyField,
+        update: superAdminOnlyField,
       },
       filterOptions: { role: { equals: 'admin' } },
       admin: { position: 'sidebar' },
@@ -168,7 +177,7 @@ export const Courses: CollectionConfig = {
         allowCreate: false,
         defaultColumns: ['user', 'progress', 'bestTestScore', 'createdAt'],
       },
-      access: { read: ({ req, doc }) => isCourseOwner(req, doc?.id) },
+      access: { read: ({ req, doc }) => managesCourse(req, doc?.id) },
     },
   ],
 }

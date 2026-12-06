@@ -138,4 +138,18 @@ test.describe('Admin Panel', () => {
     await expect(teacherPage.getByRole('button', { name: 'Зберегти' })).toHaveCount(0)
     await context.close()
   })
+
+  test("the superadmin's admin lists the courses of every teacher, drafts included", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext()
+    const adminPage = await context.newPage()
+    await login({ page: adminPage, user: { email: 'admin@lms.local', password: 'password123' } })
+
+    await adminPage.goto('http://localhost:3000/admin/collections/courses')
+    for (const title of ['Основи JavaScript', 'Вступ до UX-дизайну', 'Python для аналізу даних']) {
+      await expect(adminPage.getByText(title).first()).toBeVisible()
+    }
+    await context.close()
+  })
 })
