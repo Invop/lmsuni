@@ -74,6 +74,8 @@ export const TestAttempts: CollectionConfig = {
 
         data.course = course.id
         data.score = result.score
+        data.correct = result.correct
+        data.total = result.total
         data.passed = isTestPassed(result.score, test.passingScore)
         return data
       },
@@ -150,6 +152,22 @@ export const TestAttempts: CollectionConfig = {
       type: 'number',
       min: 0,
       max: 100,
+      access: { create: denyField, update: denyField },
+      admin: { readOnly: true },
+    },
+    {
+      name: 'correct',
+      label: 'Правильних відповідей',
+      type: 'number',
+      min: 0,
+      access: { create: denyField, update: denyField },
+      admin: { readOnly: true },
+    },
+    {
+      name: 'total',
+      label: 'Усього питань',
+      type: 'number',
+      min: 0,
       access: { create: denyField, update: denyField },
       admin: { readOnly: true },
     },

@@ -269,6 +269,8 @@ export interface TestAttempt {
       }[]
     | null;
   score?: number | null;
+  correct?: number | null;
+  total?: number | null;
   passed?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -491,6 +493,8 @@ export interface TestAttemptsSelect<T extends boolean = true> {
         id?: T;
       };
   score?: T;
+  correct?: T;
+  total?: T;
   passed?: T;
   updatedAt?: T;
   createdAt?: T;
