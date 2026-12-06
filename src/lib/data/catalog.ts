@@ -25,7 +25,8 @@ export async function getCatalog(
     sort: 'createdAt',
     pagination: false,
     depth: 1,
-    joins: { students: false },
+    // Уроки читаємо всі: `defaultLimit` join-а (100) — це розмір сторінки в адмінці.
+    joins: { students: false, lessons: { limit: 0 } },
     overrideAccess: false,
     user,
   })

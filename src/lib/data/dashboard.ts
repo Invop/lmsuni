@@ -23,7 +23,8 @@ export async function getStudentCourses(payload: Payload, user: User): Promise<D
     where: { id: { in: enrollments.map((e) => relId(e.course)!) } },
     pagination: false,
     depth: 1,
-    joins: { students: false },
+    // Уроки читаємо всі: `defaultLimit` join-а (100) — це розмір сторінки в адмінці.
+    joins: { students: false, lessons: { limit: 0 } },
     overrideAccess: false,
     user,
   })

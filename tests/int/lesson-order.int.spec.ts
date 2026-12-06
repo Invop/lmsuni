@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { LESSON_ORDER_FIELD } from '@/collections/Lessons'
+import { getCatalog } from '@/lib/data/catalog'
 import { getCourseDetail } from '@/lib/data/course'
+import { getStudentCourses } from '@/lib/data/dashboard'
 import { getLessonView } from '@/lib/data/learn-views'
 import type { User } from '@/payload-types'
 
@@ -72,4 +74,26 @@ describe('lesson order follows the orderable join', () => {
       `/courses/${C.id}/lessons/${c}`,
     )
   })
+})
+
+describe('the site reads every lesson of a course', () => {
+  // 101 sequential lesson creates, so allow more than the default 5 s
+  it('past the admin page size of 100', async () => {
+    const big = await createCourseFor(payload, T.id, {
+      title: 'Курс на 101 урок',
+      lessons: Array.from({ length: 101 }, (_, i) => `Урок ${i + 1}`),
+      publish: true,
+    })
+    await enrollAs(payload, S.id, big.id)
+
+    const detail = await getCourseDetail(payload, T, String(big.id))
+    const catalog = await getCatalog(payload, null, { q: 'Курс на 101 урок', page: 1 })
+    const dashboard = await getStudentCourses(payload, S)
+    expect({
+      course: detail!.lessons.length,
+      last: detail!.lessons[100]?.title,
+      catalog: catalog.cards[0]?.lessonCount,
+      dashboard: dashboard.find((card) => card.courseId === big.id)?.lessonCount,
+    }).toEqual({ course: 101, last: 'Урок 101', catalog: 101, dashboard: 101 })
+  }, 60_000)
 })

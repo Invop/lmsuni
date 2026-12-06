@@ -35,7 +35,8 @@ export async function loadCourseForViewer(
     collection: 'courses',
     id: Number(id),
     depth: 1,
-    joins: { students: false },
+    // Уроки читаємо всі: `defaultLimit` join-а (100) — це розмір сторінки в адмінці.
+    joins: { students: false, lessons: { limit: 0 } },
     disableErrors: true,
     overrideAccess: false,
     user,
