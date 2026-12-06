@@ -34,8 +34,9 @@ export const Enrollments: CollectionConfig = {
       if (isAdmin(req.user)) return { or: [own, { 'course.owner': { equals: req.user.id } }] }
       return own
     },
-    // Студент оновлює лише свій запис (позначки пройдених уроків).
-    update: ({ req }) => (req.user ? { user: { equals: req.user.id } } : false),
+    // Позначки пройдених уроків змінює лише студент і лише у своєму записі;
+    // запис колишнього студента, який став викладачем, заморожений.
+    update: ({ req }) => (req.user?.role === 'user' ? { user: { equals: req.user.id } } : false),
     // Запис видаляється лише разом із курсом (каскад працює з overrideAccess).
     delete: () => false,
   },

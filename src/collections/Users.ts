@@ -1,6 +1,8 @@
 import {
+  APIError,
   ValidationError,
   type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
   type CollectionConfig,
   type Where,
 } from 'payload'
@@ -26,6 +28,60 @@ export const firstUserIsSuperAdmin: CollectionBeforeChangeHook = async ({
   })
   if (totalDocs === 0) data.role = 'superadmin'
   return data
+}
+
+const OWNS_COURSES = 'Спершу передайте курси цього викладача іншому викладачу'
+
+const ownsCourses = async (
+  req: Parameters<CollectionBeforeDeleteHook>[0]['req'],
+  id: number | string,
+) =>
+  (
+    await req.payload.count({
+      collection: 'courses',
+      where: { owner: { equals: id } },
+      overrideAccess: true,
+      req,
+    })
+  ).totalDocs > 0
+
+/**
+ * Викладач із курсами не стає студентом, поки курси не передано: курс без власника недоступний.
+ * Хук колекції, тож діє і з `overrideAccess`.
+ */
+export const teacherKeepsCourses: CollectionBeforeChangeHook = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  if (operation !== 'update' || originalDoc?.role !== 'admin') return data
+  if (data.role === undefined || data.role === 'admin') return data
+  if (await ownsCourses(req, originalDoc.id)) {
+    throw new ValidationError({
+      collection: 'users',
+      errors: [{ path: 'role', message: OWNS_COURSES }],
+    })
+  }
+  return data
+}
+
+/**
+ * Видалення акаунта: викладач із курсами не видаляється; в решти прибираємо спроби й записи
+ * до самого рядка, бо `user_id` у них NOT NULL зовнішній ключ. Файли в медіа лишаються без власника.
+ */
+export const deleteAccountCascade: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  if (await ownsCourses(req, id)) throw new APIError(OWNS_COURSES, 400, undefined, true)
+  const context = { cascadeDelete: true }
+  for (const collection of ['test-attempts', 'enrollments'] as const) {
+    await req.payload.delete({
+      collection,
+      where: { user: { equals: id } },
+      overrideAccess: true,
+      context,
+      req,
+    })
+  }
 }
 
 /**
@@ -79,8 +135,8 @@ export const Users: CollectionConfig = {
       if (isSuperAdmin(req.user)) return true
       return { id: { equals: req.user.id } }
     },
-    // Відкриє суперадміну окреме завдання разом із каскадом видалення.
-    delete: () => false,
+    // Видаляє лише суперадмін і ніколи суперадміна; записи й спроби прибирає каскад.
+    delete: ({ req }) => (isSuperAdmin(req.user) ? { role: { not_equals: 'superadmin' } } : false),
   },
   hooks: {
     beforeValidate: [
@@ -100,7 +156,8 @@ export const Users: CollectionConfig = {
         return data
       },
     ],
-    beforeChange: [firstUserIsSuperAdmin],
+    beforeChange: [firstUserIsSuperAdmin, teacherKeepsCourses],
+    beforeDelete: [deleteAccountCascade],
   },
   fields: [
     // password і решту auth-полів додає Payload. Поле email теж його, тут лише

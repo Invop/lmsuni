@@ -31,9 +31,10 @@ export async function getCatalog(
     user,
   })
 
-  // Гостю записи недоступні (доступ = false), тож їх не запитуємо.
+  // Записи читаємо лише студенту: гостю вони недоступні, а запис колишнього студента,
+  // який став викладачем, прогресу в каталозі не дає.
   const enrollments = new Map<number, Enrollment>()
-  if (user) {
+  if (user?.role === 'user') {
     const { docs } = await payload.find({
       collection: 'enrollments',
       // Явно за користувачем: викладач бачить записи студентів своїх курсів.
