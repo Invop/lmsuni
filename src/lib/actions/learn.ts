@@ -3,11 +3,13 @@
 import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import type { QuizAttemptResult } from '@/components/forms/quiz-take-form'
 import type { ActionResult } from '@/components/forms/types'
-import { enroll, setLessonDone } from '@/lib/data/learn-writes'
+import { enroll, setLessonDone, submitAttempt } from '@/lib/data/learn-writes'
 import { getPayloadClient } from '@/lib/data/payload'
 import { getCurrentUser } from '@/lib/data/session'
 import { routes } from '@/lib/routes'
+import { attemptAnswersSchema, type QuizAnswer } from '@/lib/validation/quiz-take'
 
 export async function enrollAction(
   _prev: ActionResult | null,
@@ -44,4 +46,20 @@ export async function setLessonDoneAction(
   if (!result.ok) return { ok: false, error: 'unknown' }
   refresh()
   return { ok: true }
+}
+
+export async function submitTestAction(
+  courseId: number,
+  answers: QuizAnswer[],
+): Promise<ActionResult<never, QuizAttemptResult>> {
+  const user = await getCurrentUser()
+  if (!user) redirect(routes.login)
+
+  const parsed = attemptAnswersSchema.safeParse(answers)
+  if (!Number.isSafeInteger(courseId) || !parsed.success) return { ok: false, error: 'unknown' }
+
+  const result = await submitAttempt(await getPayloadClient(), user, courseId, parsed.data)
+  if (!result.ok) return { ok: false, error: 'unknown' }
+  refresh()
+  return { ok: true, score: result.score, correct: result.correct, total: result.total }
 }

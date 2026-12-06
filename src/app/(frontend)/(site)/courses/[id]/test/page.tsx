@@ -1,0 +1,44 @@
+import type { Metadata } from 'next'
+import { notFound, redirect } from 'next/navigation'
+import { cache } from 'react'
+
+import { LearnShell } from '@/components/learn/learn-shell'
+import { TestIntro } from '@/components/learn/test-intro'
+import { TestPageForm } from '@/components/learn/test-page-form'
+import { getTestView } from '@/lib/data/learn-views'
+import { getPayloadClient } from '@/lib/data/payload'
+import { getCurrentUser } from '@/lib/data/session'
+import { routes } from '@/lib/routes'
+
+const loadTest = cache(async (courseId: string) => {
+  const [payload, user] = await Promise.all([getPayloadClient(), getCurrentUser()])
+  return getTestView(payload, user, courseId)
+})
+
+export const metadata: Metadata = { title: 'Підсумковий тест' }
+
+export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
+  const { id } = await props.params
+  const access = await loadTest(id)
+  if (access.kind === 'not-found') notFound()
+  if (access.kind === 'locked') {
+    redirect(access.viewer === 'owner' ? routes.course(id) : routes.courseLocked(id, 'test'))
+  }
+  const view = access.view
+
+  return (
+    <LearnShell ctx={view} current="test">
+      <TestIntro
+        questionCount={view.questions.length}
+        passingScore={view.passingScore}
+        bestScore={view.bestTestScore}
+      />
+      <TestPageForm
+        courseId={view.course.id}
+        questions={view.questions}
+        passingScore={view.passingScore}
+        bestScore={view.bestTestScore}
+      />
+    </LearnShell>
+  )
+}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { getPayload, type Payload } from 'payload'
 
 import config from '../../src/payload.config.js'
@@ -118,5 +118,67 @@ test.describe('Lessons', () => {
     await signIn(page, student.email, student.password)
     const res = await page.goto(`${BASE}/courses/${js.id}/lessons/${ux.lessonIds[0]}`)
     expect(res?.status()).toBe(404)
+  })
+})
+
+test.describe('Test', () => {
+  let payload: Payload
+  let student: Awaited<ReturnType<typeof createStudent>>
+  let js: Awaited<ReturnType<typeof seededCourse>>
+  let ux: Awaited<ReturnType<typeof seededCourse>>
+
+  test.beforeAll(async () => {
+    payload = await getPayload({ config })
+    student = await createStudent(payload, 'test')
+    js = await seededCourse(payload, 'Основи JavaScript')
+    ux = await seededCourse(payload, 'Вступ до UX-дизайну')
+    await enrollAs(payload, student.user.id, js.id, [])
+  })
+
+  test.afterAll(async () => {
+    await removeStudent(payload, student.user.id)
+  })
+
+  const pick = async (page: Page, names: string[]) => {
+    for (const name of names) await page.getByRole('radio', { name }).check()
+  }
+
+  test('first attempt, missing answers, failed then passed', async ({ page }) => {
+    await signIn(page, student.email, student.password)
+    await page.goto(`${BASE}/courses/${js.id}/test`)
+    await waitForHydration(page)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Підсумковий тест')
+    await expect(page.getByText(/3 питання · прохідний бал 70\s%/)).toBeVisible()
+    await expect(page.getByText('Спроб ще не було')).toBeVisible()
+    expect(await page.content()).not.toContain('isCorrect')
+    await page.getByRole('button', { name: 'Завершити тест' }).click()
+    await expect(page.getByText('Без відповіді: 3')).toBeVisible()
+    await pick(page, ['const', '"string"', 'У базі даних'])
+    await page.getByRole('button', { name: 'Завершити тест' }).click()
+    // result number; TestIntro and the card repeat it as the best result
+    await expect(page.getByText(/^67\s%$/).first()).toBeVisible()
+    await expect(page.getByText('Не складено').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Пройти ще раз' }).click()
+    await pick(page, ['const', '"string"', 'У браузері'])
+    await page.getByRole('button', { name: 'Завершити тест' }).click()
+    await expect(page.getByText('Складено', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Навігація курсу' })).toContainText(
+      /20\s%/,
+    )
+    await page.reload()
+    await expect(page.getByText(/Кращий результат:\s*100\s%/)).toBeVisible()
+  })
+
+  test('a guest is sent to the course page with an alert', async ({ page }) => {
+    await page.goto(`${BASE}/courses/${js.id}/test`)
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}\\?locked=test$`))
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Запишіться, щоб пройти тест' }),
+    ).toBeVisible()
+  })
+
+  test('a course without a test has no test page', async ({ page }) => {
+    await signIn(page, student.email, student.password)
+    expect((await page.goto(`${BASE}/courses/${ux.id}/test`))?.status()).toBe(404)
   })
 })
