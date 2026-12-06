@@ -73,6 +73,47 @@ describe('teachers do not study', () => {
     expect(attempt.passed).toBe(true)
   })
 
+  it("a teacher cannot enrol or submit on another teacher's published course either", async () => {
+    const other = (await createTeacher(payload, 'access-other')).user
+    try {
+      const O = await createCourseFor(payload, other.id, {
+        title: 'Чужий курс для перевірки доступу',
+        lessons: ['Урок 1'],
+        publish: true,
+        test: true,
+      })
+      await expect(
+        payload.create({
+          collection: 'enrollments',
+          data: { user: T.id, course: O.id },
+          ...asUser(T),
+        }),
+      ).rejects.toBeInstanceOf(Forbidden)
+
+      // enrolled and fully correct, so only access can reject the attempt
+      await enrollAs(payload, T.id, O.id)
+      const test = await payload.findByID({
+        collection: 'tests',
+        id: O.testId!,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const answers = test.questions.map((q) => ({
+        questionId: q.id!,
+        optionId: q.options.find((o) => o.isCorrect)!.id!,
+      }))
+      await expect(
+        payload.create({
+          collection: 'test-attempts',
+          data: { user: T.id, test: O.testId!, answers },
+          ...asUser(T),
+        }),
+      ).rejects.toBeInstanceOf(Forbidden)
+    } finally {
+      await removeTeacher(payload, other.id)
+    }
+  })
+
   it("nobody deletes an enrolment through access, and the student's progress survives", async () => {
     const { docs } = await payload.find({
       collection: 'enrollments',

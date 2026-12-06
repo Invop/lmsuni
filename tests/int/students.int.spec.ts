@@ -56,6 +56,23 @@ describe('course students and progress (seeded lms.db, read-only)', () => {
     )
   })
 
+  it('the same parity holds on a course without a test', async () => {
+    const taras = await userByEmail('taras@lms.local')
+    const ux = await seededCourse(payload, 'Вступ до UX-дизайну')
+    const { docs } = await payload.find({
+      collection: 'enrollments',
+      where: { course: { equals: ux.id } },
+      depth: 1,
+      overrideAccess: false,
+      user: andrii,
+    })
+    const row = docs.find((e) => relId(e.user) === taras.id)!
+    expect(row.progress).toBeGreaterThan(0)
+    expect(row.progress).toBe(
+      (await getCourseDetail(payload, taras, String(ux.id)))!.learner!.progress,
+    )
+  })
+
   it('the course carries its students for the owner only', async () => {
     const forOwner = await payload.findByID({
       collection: 'courses',

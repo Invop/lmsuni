@@ -64,13 +64,18 @@ describe('lesson order follows the orderable join', () => {
       overrideAccess: true,
     })
     expect((await titles()).slice(0, 3)).toEqual(['А', 'В', 'Б'])
-    expect(await getLessonView(payload, S, String(C.id), String(c))).toMatchObject({
+    const lessonView = await getLessonView(payload, S, String(C.id), String(c))
+    expect(lessonView).toMatchObject({
       kind: 'open',
       view: {
         prevHref: `/courses/${C.id}/lessons/${a}`,
         nextHref: `/courses/${C.id}/lessons/${b}`,
       },
     })
+    // the sidebar is mapped separately from prev/next, so it needs its own check (Г was appended above)
+    expect(lessonView.kind === 'open' ? lessonView.view.lessons.map((l) => l.title) : null).toEqual(
+      ['А', 'В', 'Б', 'Г'],
+    )
     expect((await getCourseDetail(payload, S, String(C.id)))!.learner!.continueHref).toBe(
       `/courses/${C.id}/lessons/${c}`,
     )

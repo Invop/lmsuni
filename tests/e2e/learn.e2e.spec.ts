@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { getPayload, type Payload } from 'payload'
 
 import config from '../../src/payload.config.js'
-import { signIn } from '../helpers/login'
+import { signIn, signInTeacher } from '../helpers/login'
 import { createStudent, enrollAs, removeStudent, seededCourse } from '../helpers/student'
 import { waitForHydration } from './hydration'
 
@@ -282,7 +282,7 @@ test.describe('Owner preview', () => {
   })
 
   test('the owner opens a lesson and the test read-only', async ({ page }) => {
-    await signIn(page, 'olena@lms.local', 'password123')
+    await signInTeacher(page, 'olena@lms.local', 'password123')
     await page.goto(`${BASE}/courses/${js.id}`)
     await page.getByRole('link', { name: 'Що таке JavaScript' }).first().click()
     await expect(page).toHaveURL(new RegExp(`/courses/${js.id}/lessons/${js.lessonIds[0]}$`))

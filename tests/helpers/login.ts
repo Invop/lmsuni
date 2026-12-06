@@ -43,3 +43,12 @@ export async function signIn(page: Page, email: string, password: string): Promi
   await page.getByRole('button', { name: 'Увійти' }).click()
   await page.waitForURL(/\/dashboard$/)
 }
+
+/**
+ * Signs a teacher in through the public `/login` page. A teacher's dashboard redirects to the
+ * admin; waiting for it to land keeps it from aborting the caller's next `goto`.
+ */
+export async function signInTeacher(page: Page, email: string, password: string): Promise<void> {
+  await signIn(page, email, password)
+  await page.waitForURL(/\/admin\/collections\/courses$/)
+}

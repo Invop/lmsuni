@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { getPayload, type Payload } from 'payload'
 
 import config from '../../src/payload.config.js'
-import { login, signIn } from '../helpers/login'
+import { login, signInTeacher } from '../helpers/login'
 import { createCourseFor, createTeacher, removeTeacher } from '../helpers/teacher'
 
 const BASE = 'http://localhost:3000'
@@ -61,9 +61,7 @@ test.describe('Lesson order in the admin', () => {
     // The admin session cookie would bounce /login, so the site check gets its own context.
     const site = await browser.newContext()
     const sitePage = await site.newPage()
-    await signIn(sitePage, teacher.email, teacher.password)
-    // A teacher's dashboard redirects to the admin; let it land, or it aborts the next goto.
-    await sitePage.waitForURL(/\/admin\/collections\/courses$/)
+    await signInTeacher(sitePage, teacher.email, teacher.password)
     await sitePage.goto(`${BASE}/courses/${course.id}`)
     const syllabus = sitePage
       .locator('section')

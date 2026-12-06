@@ -59,7 +59,10 @@ test.describe('Admin Panel', () => {
     await expect(teacherPage.getByText('Вступ до UX-дизайну')).toHaveCount(0)
 
     await teacherPage.getByText('Основи JavaScript').first().click()
-    await expect(teacherPage.getByRole('link', { name: 'Попередній перегляд' })).toBeVisible()
+    const js = await seededCourse(await getPayload({ config }), 'Основи JavaScript')
+    const preview = teacherPage.getByRole('link', { name: 'Попередній перегляд' })
+    await expect(preview).toBeVisible()
+    await expect(preview).toHaveAttribute('href', new RegExp(`/courses/${js.id}$`))
     await expect(teacherPage.getByText('Що таке JavaScript').first()).toBeVisible()
     await context.close()
   })
@@ -83,6 +86,31 @@ test.describe('Admin Panel', () => {
     await row.scrollIntoViewIfNeeded()
     await expect(row).toContainText('Марія Шевченко')
     await expect(row.getByRole('cell', { name: '40', exact: true })).toBeVisible()
+    await context.close()
+  })
+
+  test('the course page in the admin shows its test', async ({ browser }) => {
+    const context = await browser.newContext()
+    const teacherPage = await context.newPage()
+    await login({
+      page: teacherPage,
+      user: { email: 'olena@lms.local', password: 'password123' },
+    })
+
+    const payload = await getPayload({ config })
+    const js = await seededCourse(payload, 'Основи JavaScript')
+    const { docs } = await payload.find({
+      collection: 'tests',
+      where: { course: { equals: js.id } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    // the seeded test has no title: the join lists it by id, with its passing score of 70
+    await teacherPage.goto(`http://localhost:3000/admin/collections/courses/${js.id}`)
+    const row = teacherPage.locator('#field-test tbody tr').first()
+    await expect(row).toContainText(String(docs[0].id))
+    await expect(row.getByRole('cell', { name: '70', exact: true })).toBeVisible()
     await context.close()
   })
 })
