@@ -65,12 +65,20 @@ describe('data layer (seeded lms.db)', () => {
 
   it('lower-case Cyrillic query matches', async () => {
     const r = await getCatalog(payload, null, { q: 'основи', page: 1 })
-    expect(r.cards.map((c) => c.title)).toEqual(['Основи JavaScript'])
+    expect(r.cards.map((c) => c.title)).toEqual([
+      'Основи JavaScript',
+      'Основи Python для початківців',
+    ])
     expect(r.query).toBe('основи')
   })
 
-  it('page beyond the end is clamped', async () => {
-    expect((await getCatalog(payload, null, { q: '', page: 99 })).page).toBe(1)
+  it('the seed fills two catalog pages; a page beyond the end is clamped to the last', async () => {
+    const first = await getCatalog(payload, null, { q: '', page: 1 })
+    expect(first.cards).toHaveLength(12)
+    expect(first.totalPages).toBe(2)
+    const last = await getCatalog(payload, null, { q: '', page: 99 })
+    expect(last.page).toBe(2)
+    expect(last.cards.map((c) => c.title)).toEqual(['Публічні виступи та презентації'])
   })
 
   it('maria sees her progress; the teacher does not see her own draft', async () => {

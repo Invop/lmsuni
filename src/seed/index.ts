@@ -5,37 +5,10 @@
 import { getPayload } from 'payload'
 
 import config from '../payload.config'
+import { catalogCourses } from './catalog'
+import { richText } from './rich-text'
 
 const PASSWORD = 'password123'
-
-type Block = { h2: string } | { p: string }
-
-/** Мінімальний Lexical-документ із заголовків і абзаців. */
-const richText = (blocks: Block[]) => ({
-  root: {
-    type: 'root',
-    format: '' as const,
-    indent: 0,
-    version: 1,
-    direction: 'ltr' as const,
-    children: blocks.map((block) => {
-      const text = 'h2' in block ? block.h2 : block.p
-      const textNode = {
-        type: 'text',
-        text,
-        format: 0,
-        detail: 0,
-        mode: 'normal',
-        style: '',
-        version: 1,
-      }
-      const common = { format: '', indent: 0, version: 1, direction: 'ltr', children: [textNode] }
-      return 'h2' in block
-        ? { type: 'heading', tag: 'h2', ...common }
-        : { type: 'paragraph', textFormat: 0, textStyle: '', ...common }
-    }),
-  },
-})
 
 const payload = await getPayload({ config })
 
@@ -238,8 +211,35 @@ await payload.update({
   data: { completedLessons: [uxLessons[0].id] },
 })
 
+payload.logger.info('Додаю курси каталогу…')
+
+// Після базових курсів: каталог сортує за датою створення, тож базові лишаються на першій сторінці.
+const owners = { olena, andrii }
+for (const spec of catalogCourses) {
+  const course = await payload.create({
+    collection: 'courses',
+    data: {
+      title: spec.title,
+      description: spec.description,
+      owner: owners[spec.owner].id,
+      status: 'draft',
+    },
+  })
+  // Послідовно: новий урок отримує ключ порядку після попереднього.
+  for (const lesson of spec.lessons) {
+    await payload.create({ collection: 'lessons', data: { ...lesson, course: course.id } })
+  }
+  if (spec.test) {
+    await payload.create({ collection: 'tests', data: { course: course.id, ...spec.test } })
+  }
+  if (spec.status === 'published') {
+    await payload.update({ collection: 'courses', id: course.id, data: { status: 'published' } })
+  }
+}
+
 payload.logger.info(`Готово. Пароль для всіх користувачів: ${PASSWORD}`)
 payload.logger.info('Суперадмін: admin@lms.local')
 payload.logger.info('Викладачі: olena@lms.local, andrii@lms.local')
 payload.logger.info('Студенти: maria@lms.local, taras@lms.local')
+payload.logger.info(`Курсів: ${3 + catalogCourses.length}`)
 process.exit(0)

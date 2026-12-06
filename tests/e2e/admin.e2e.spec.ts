@@ -86,6 +86,8 @@ test.describe('Admin Panel', () => {
     await row.scrollIntoViewIfNeeded()
     await expect(row).toContainText('Марія Шевченко')
     await expect(row.getByRole('cell', { name: '40', exact: true })).toBeVisible()
+    // her best test score
+    await expect(row.getByRole('cell', { name: '67', exact: true })).toBeVisible()
     await context.close()
   })
 
@@ -146,7 +148,8 @@ test.describe('Admin Panel', () => {
     const adminPage = await context.newPage()
     await login({ page: adminPage, user: { email: 'admin@lms.local', password: 'password123' } })
 
-    await adminPage.goto('http://localhost:3000/admin/collections/courses')
+    // 15 seeded courses: the default page of 10 (newest first) does not reach the first three
+    await adminPage.goto('http://localhost:3000/admin/collections/courses?limit=50')
     for (const title of ['Основи JavaScript', 'Вступ до UX-дизайну', 'Python для аналізу даних']) {
       await expect(adminPage.getByText(title).first()).toBeVisible()
     }
