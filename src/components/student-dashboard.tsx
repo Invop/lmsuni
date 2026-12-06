@@ -26,8 +26,8 @@ export function StudentDashboard({ cards }: { cards: DashboardCard[] }) {
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          {cards.map(({ courseId, ...card }) => (
-            <ContinueCourseCard key={courseId} href={routes.course(courseId)} {...card} />
+          {cards.map(({ courseId, continueHref, ...card }) => (
+            <ContinueCourseCard key={courseId} href={continueHref} {...card} />
           ))}
         </div>
       )}

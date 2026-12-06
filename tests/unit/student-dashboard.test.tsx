@@ -12,6 +12,7 @@ const card: DashboardCard = {
   lessonCount: 4,
   completedCount: 2,
   progress: 40,
+  continueHref: '/courses/7/lessons/13',
   test: { status: 'failed', bestScore: 67 },
 }
 
@@ -24,7 +25,7 @@ describe('StudentDashboard', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Основи JavaScript/ })).toHaveAttribute(
       'href',
-      '/courses/7',
+      '/courses/7/lessons/13',
     )
   })
 

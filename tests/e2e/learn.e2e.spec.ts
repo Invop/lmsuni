@@ -182,3 +182,49 @@ test.describe('Test', () => {
     expect((await page.goto(`${BASE}/courses/${ux.id}/test`))?.status()).toBe(404)
   })
 })
+
+test.describe('Flow 4', () => {
+  let payload: Payload
+  let student: Awaited<ReturnType<typeof createStudent>>
+  let js: Awaited<ReturnType<typeof seededCourse>>
+
+  test.beforeAll(async () => {
+    payload = await getPayload({ config })
+    student = await createStudent(payload, 'flow4')
+    js = await seededCourse(payload, 'Основи JavaScript')
+    await enrollAs(payload, student.user.id, js.id, js.lessonIds.slice(0, 2))
+  })
+
+  test.afterAll(async () => {
+    await removeStudent(payload, student.user.id)
+  })
+
+  test('dashboard → lesson 3 → done → lesson 4 → test → passed → course', async ({ page }) => {
+    await signIn(page, student.email, student.password)
+    await page.getByRole('link', { name: /Основи JavaScript/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}/lessons/${js.lessonIds[2]}$`))
+    await waitForHydration(page)
+    const toggle = page.getByRole('button', { name: 'Позначити пройденим' })
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('link', { name: 'Наступний' }).click()
+    await expect(page).toHaveURL(new RegExp(`/lessons/${js.lessonIds[3]}$`))
+    await page
+      .getByRole('navigation', { name: 'Уроки курсу' })
+      .getByRole('link', { name: /Тест/ })
+      .click()
+    await waitForHydration(page)
+    for (const name of ['const', '"string"', 'У браузері']) {
+      await page.getByRole('radio', { name }).check()
+    }
+    await page.getByRole('button', { name: 'Завершити тест' }).click()
+    await expect(page.getByText('Складено', { exact: true }).first()).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: 'До курсу' }).click()
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}$`))
+    await expect(page.getByRole('complementary')).toContainText(/80\s%/)
+    await expect(page.getByRole('link', { name: 'Продовжити навчання' })).toHaveAttribute(
+      'href',
+      `/courses/${js.id}/lessons/${js.lessonIds[3]}`,
+    )
+  })
+})

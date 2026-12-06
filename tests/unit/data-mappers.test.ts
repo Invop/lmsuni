@@ -66,6 +66,12 @@ describe('toDashboardCard', () => {
     })
   })
 
+  it('continues at the first open lesson, then the test, then back to the start', () => {
+    expect(toDashboardCard(enrol(67)).continueHref).toBe('/courses/1/lessons/13')
+    expect(toDashboardCard(enrol(67, [11, 12, 13, 14])).continueHref).toBe('/courses/1/test')
+    expect(toDashboardCard(enrol(70, [11, 12, 13, 14])).continueHref).toBe('/courses/1/lessons/11')
+  })
+
   it('has no test summary for a course without a test', () => {
     const noTest = { ...enrol(null), course: { ...course, test: { docs: [] } } }
     expect(toDashboardCard(noTest as unknown as Enrollment)).toMatchObject({

@@ -1,10 +1,13 @@
 import type { Payload } from 'payload'
 
 import { relId } from '@/access'
-import { completedIdsOf, lessonIdsOf, progressOf, teacherNameOf, testOf } from '@/lib/data/mappers'
-import { continueStep, stepHref } from '@/lib/learn-path'
-import { isTestPassed } from '@/lib/progress'
-import { routes } from '@/lib/routes'
+import {
+  completedIdsOf,
+  continueHrefOf,
+  progressOf,
+  teacherNameOf,
+  testOf,
+} from '@/lib/data/mappers'
 import type { Course, Enrollment, User } from '@/payload-types'
 
 export type CourseViewer = 'guest' | 'student' | 'enrolled' | 'owner'
@@ -72,16 +75,10 @@ export async function getCourseDetail(
   let learner: CourseDetail['learner'] = null
   if (viewer === 'enrolled' && enrollment) {
     const completedLessonIds = completedIdsOf(course, enrollment)
-    const step = continueStep({
-      lessonIds: lessonIdsOf(course).map(Number),
-      completedIds: completedLessonIds,
-      hasTest: Boolean(test),
-      testPassed: test ? isTestPassed(enrollment.bestTestScore, test.passingScore) : false,
-    })
     learner = {
       progress: progressOf(course, enrollment),
       completedLessonIds,
-      continueHref: step ? stepHref(course.id, step) : routes.course(course.id),
+      continueHref: continueHrefOf(course, enrollment),
     }
   }
 

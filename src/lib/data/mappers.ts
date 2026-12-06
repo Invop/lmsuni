@@ -1,7 +1,9 @@
 import { relId } from '@/access'
-import { computeProgress, isTestPassed } from '@/lib/progress'
 import type { QuizTakeQuestion } from '@/components/forms/quiz-take-form'
 import type { TestStatus } from '@/lib/course-facts'
+import { continueStep, stepHref } from '@/lib/learn-path'
+import { computeProgress, isTestPassed } from '@/lib/progress'
+import { routes } from '@/lib/routes'
 import type { Course, Enrollment, Test, User } from '@/payload-types'
 
 export type CatalogCard = {
@@ -22,6 +24,7 @@ export type DashboardCard = {
   lessonCount: number
   completedCount: number
   progress: number
+  continueHref: string
   test: { status: TestStatus; bestScore: number | null } | null
 }
 
@@ -61,6 +64,18 @@ export const completedIdsOf = (course: Course, enrollment: Enrollment): number[]
     .filter((id) => done.has(id))
 }
 
+/** Куди вести студента: перший непройдений крок, а коли все пройдено, на сторінку курсу. */
+export const continueHrefOf = (course: Course, enrollment: Enrollment): string => {
+  const test = testOf(course)
+  const step = continueStep({
+    lessonIds: lessonIdsOf(course).map(Number),
+    completedIds: completedIdsOf(course, enrollment),
+    hasTest: Boolean(test),
+    testPassed: test ? isTestPassed(enrollment.bestTestScore, test.passingScore) : false,
+  })
+  return step ? stepHref(course.id, step) : routes.course(course.id)
+}
+
 /** Питання для клієнта: поле за полем, без `isCorrect`. */
 export const toQuizQuestions = (test: Test): QuizTakeQuestion[] =>
   test.questions.map((question) => ({
@@ -94,6 +109,7 @@ export const toDashboardCard = (enrollment: Enrollment): DashboardCard => {
     lessonCount: lessonIds.size,
     completedCount: [...completedCount].filter((id) => lessonIds.has(id)).length,
     progress: progressOf(course, enrollment),
+    continueHref: continueHrefOf(course, enrollment),
     test: test
       ? {
           status: testStatus(enrollment.bestTestScore, test.passingScore),
