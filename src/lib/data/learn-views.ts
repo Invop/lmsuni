@@ -19,13 +19,14 @@ export type LearnContext = {
   course: { id: number; title: string }
   lessons: LearnLesson[]
   test: { questionCount: number; passingScore: number } | null
-  progress: number
+  progress: number | null
   bestTestScore: number | null
+  preview: boolean
 }
 
 export type LearnAccess<T> =
   | { kind: 'not-found' }
-  | { kind: 'locked'; viewer: 'guest' | 'student' | 'owner' | 'teacher' }
+  | { kind: 'locked'; viewer: 'guest' | 'student' | 'teacher' }
   | { kind: 'open'; view: T }
 
 export type LessonView = LearnContext & {
@@ -45,9 +46,10 @@ export type LessonView = LearnContext & {
 
 export type TestView = LearnContext & { questions: QuizTakeQuestion[]; passingScore: number }
 
-const contextOf = (course: Course, enrollment: Enrollment): LearnContext => {
+/** Власник бачить уроки й тест лише для перегляду: без прогресу, позначок і результатів. */
+const contextOf = (course: Course, enrollment: Enrollment | null): LearnContext => {
   const test = testOf(course)
-  const done = new Set(completedIdsOf(course, enrollment))
+  const done = new Set(enrollment ? completedIdsOf(course, enrollment) : [])
   return {
     course: { id: course.id, title: course.title },
     lessons: (course.lessons?.docs ?? []).flatMap((lesson) =>
@@ -56,8 +58,9 @@ const contextOf = (course: Course, enrollment: Enrollment): LearnContext => {
         : [],
     ),
     test: test ? { questionCount: test.questions.length, passingScore: test.passingScore } : null,
-    progress: progressOf(course, enrollment),
-    bestTestScore: enrollment.bestTestScore ?? null,
+    progress: enrollment ? progressOf(course, enrollment) : null,
+    bestTestScore: enrollment?.bestTestScore ?? null,
+    preview: enrollment === null,
   }
 }
 
@@ -75,7 +78,7 @@ export async function getLessonView(
   const id = Number(lessonId)
   const index = lessonIds.indexOf(id)
   if (index === -1) return { kind: 'not-found' }
-  if (viewer !== 'enrolled' || !enrollment) {
+  if (viewer !== 'owner' && (viewer !== 'enrolled' || !enrollment)) {
     return { kind: 'locked', viewer: viewer === 'enrolled' ? 'student' : viewer }
   }
 
@@ -90,7 +93,7 @@ export async function getLessonView(
   })
   if (!lesson) return { kind: 'not-found' }
 
-  const context = contextOf(course, enrollment)
+  const context = contextOf(course, viewer === 'owner' ? null : enrollment)
   const { prev, next } = lessonNeighbours(lessonIds, id, Boolean(context.test))
   return {
     kind: 'open',
@@ -123,14 +126,14 @@ export async function getTestView(
 
   const test = testOf(course)
   if (!test) return { kind: 'not-found' }
-  if (viewer !== 'enrolled' || !enrollment) {
+  if (viewer !== 'owner' && (viewer !== 'enrolled' || !enrollment)) {
     return { kind: 'locked', viewer: viewer === 'enrolled' ? 'student' : viewer }
   }
 
   return {
     kind: 'open',
     view: {
-      ...contextOf(course, enrollment),
+      ...contextOf(course, viewer === 'owner' ? null : enrollment),
       questions: toQuizQuestions(test),
       passingScore: test.passingScore,
     },

@@ -7,6 +7,7 @@ const ctx = {
   course: { id: 5, title: 'Основи JavaScript' },
   progress: 40,
   bestTestScore: 67,
+  preview: false,
   test: { questionCount: 3, passingScore: 70 },
   lessons: [
     { id: 11, title: 'А', type: 'text', done: true },

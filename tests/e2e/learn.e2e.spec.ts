@@ -273,3 +273,33 @@ test.describe('Flow 4', () => {
     )
   })
 })
+
+test.describe('Owner preview', () => {
+  let js: Awaited<ReturnType<typeof seededCourse>>
+
+  test.beforeAll(async () => {
+    js = await seededCourse(await getPayload({ config }), 'Основи JavaScript')
+  })
+
+  test('the owner opens a lesson and the test read-only', async ({ page }) => {
+    await signIn(page, 'olena@lms.local', 'password123')
+    await page.goto(`${BASE}/courses/${js.id}`)
+    await page.getByRole('link', { name: 'Що таке JavaScript' }).first().click()
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}/lessons/${js.lessonIds[0]}$`))
+    await expect(page.getByRole('button', { name: 'Позначити пройденим' })).toHaveCount(0)
+    await expect(
+      page.getByText('Це перегляд уроку. Позначки й прогрес бачать лише студенти.'),
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Наступний' }).click()
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}/lessons/${js.lessonIds[1]}$`))
+
+    await page.goto(`${BASE}/courses/${js.id}/test`)
+    await expect(
+      page.getByText('Яким ключовим словом оголошують змінну, значення якої не змінюватиметься?'),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Завершити тест' })).toHaveCount(0)
+    await expect(
+      page.getByText('Це перегляд тесту. Викладач не проходить власний тест.'),
+    ).toBeVisible()
+  })
+})

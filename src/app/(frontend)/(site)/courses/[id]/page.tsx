@@ -30,16 +30,15 @@ export default async function CoursePage(props: PageProps<'/courses/[id]'>) {
   if (!course) notFound()
   const lockedKind = lockedParam === 'lesson' || lockedParam === 'test' ? lockedParam : null
   const enrolled = course.viewer === 'enrolled'
+  const opens = enrolled || course.viewer === 'owner'
   const lessons = course.lessons.map((lesson) => ({
     ...lesson,
-    ...(enrolled && {
-      href: routes.lesson(course.id, lesson.id),
-      done: course.learner?.completedLessonIds.includes(lesson.id) ?? false,
-    }),
+    ...(opens && { href: routes.lesson(course.id, lesson.id) }),
+    ...(enrolled && { done: course.learner?.completedLessonIds.includes(lesson.id) ?? false }),
   }))
   const test = course.test && {
     ...course.test,
-    ...(enrolled && { href: routes.test(course.id) }),
+    ...(opens && { href: routes.test(course.id) }),
   }
 
   const { summary, lessonsLine, testLine } = courseFacts({

@@ -17,7 +17,7 @@ export function LessonSidebar({
 }: {
   courseTitle: string
   courseHref: string
-  progress: number
+  progress: number | null
   lessons: { id: number; title: string; type: 'text' | 'video'; href: string; done: boolean }[]
   currentLessonId?: number | null
   test?: { href: string; questionCount: number; current: boolean } | null
@@ -36,13 +36,15 @@ export function LessonSidebar({
           До курсу
         </Link>
         <div className="font-semibold">{courseTitle}</div>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between text-[13px] leading-5">
-            <span className="text-muted-foreground">Прогрес курсу</span>
-            <span className="font-semibold">{formatPercent(progress)}</span>
+        {progress !== null && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex justify-between text-[13px] leading-5">
+              <span className="text-muted-foreground">Прогрес курсу</span>
+              <span className="font-semibold">{formatPercent(progress)}</span>
+            </div>
+            <Progress value={progress} aria-label="Прогрес курсу" className="h-2 bg-primary/15" />
           </div>
-          <Progress value={progress} aria-label="Прогрес курсу" className="h-2 bg-primary/15" />
-        </div>
+        )}
       </div>
       <nav aria-label="Уроки курсу">
         <ol className="m-0 flex list-none flex-col gap-0.5 p-0">

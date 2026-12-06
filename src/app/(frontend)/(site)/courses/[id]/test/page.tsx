@@ -3,8 +3,10 @@ import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 
 import { LearnShell } from '@/components/learn/learn-shell'
+import { OwnerPreviewNote } from '@/components/learn/owner-preview-note'
 import { TestIntro } from '@/components/learn/test-intro'
 import { TestPageForm } from '@/components/learn/test-page-form'
+import { TestPreview } from '@/components/learn/test-preview'
 import { getTestView } from '@/lib/data/learn-views'
 import { getPayloadClient } from '@/lib/data/payload'
 import { getCurrentUser } from '@/lib/data/session'
@@ -22,11 +24,7 @@ export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
   const access = await loadTest(id)
   if (access.kind === 'not-found') notFound()
   if (access.kind === 'locked') {
-    redirect(
-      access.viewer === 'owner' || access.viewer === 'teacher'
-        ? routes.course(id)
-        : routes.courseLocked(id, 'test'),
-    )
+    redirect(access.viewer === 'teacher' ? routes.course(id) : routes.courseLocked(id, 'test'))
   }
   const view = access.view
 
@@ -36,13 +34,24 @@ export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
         questionCount={view.questions.length}
         passingScore={view.passingScore}
         bestScore={view.bestTestScore}
+        hideBest={view.preview}
       />
-      <TestPageForm
-        courseId={view.course.id}
-        questions={view.questions}
-        passingScore={view.passingScore}
-        bestScore={view.bestTestScore}
-      />
+      {view.preview ? (
+        <>
+          <OwnerPreviewNote
+            courseId={view.course.id}
+            text="Це перегляд тесту. Викладач не проходить власний тест."
+          />
+          <TestPreview questions={view.questions} />
+        </>
+      ) : (
+        <TestPageForm
+          courseId={view.course.id}
+          questions={view.questions}
+          passingScore={view.passingScore}
+          bestScore={view.bestTestScore}
+        />
+      )}
     </LearnShell>
   )
 }

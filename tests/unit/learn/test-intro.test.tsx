@@ -11,6 +11,11 @@ describe('TestIntro', () => {
     expect(screen.getByText('Спроб ще не було')).toBeInTheDocument()
   })
 
+  it('hideBest drops the attempts line', () => {
+    render(<TestIntro questionCount={3} passingScore={70} bestScore={null} hideBest />)
+    expect(screen.queryByText('Спроб ще не було')).not.toBeInTheDocument()
+  })
+
   it('retry: best below passing', () => {
     const { container } = render(<TestIntro questionCount={10} passingScore={70} bestScore={60} />)
     expect(container).toHaveTextContent('Кращий результат: 60 %')

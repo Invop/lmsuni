@@ -55,6 +55,11 @@ describe('LessonSidebar', () => {
     expect(screen.getByRole('navigation', { name: 'Уроки курсу' })).toBeInTheDocument()
   })
 
+  it('hides the progress block without progress', () => {
+    render(<LessonSidebar {...props} progress={null} />)
+    expect(screen.queryByText('Прогрес курсу')).not.toBeInTheDocument()
+  })
+
   it('marks the test as current and omits it when not given', () => {
     const { rerender } = render(
       <LessonSidebar

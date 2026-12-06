@@ -6,6 +6,7 @@ import { LearnShell } from '@/components/learn/learn-shell'
 import { LessonContent } from '@/components/learn/lesson-content'
 import { LessonPager } from '@/components/learn/lesson-pager'
 import { MarkDoneButton } from '@/components/learn/mark-done-button'
+import { OwnerPreviewNote } from '@/components/learn/owner-preview-note'
 import { getLessonView } from '@/lib/data/learn-views'
 import { getPayloadClient } from '@/lib/data/payload'
 import { getCurrentUser } from '@/lib/data/session'
@@ -29,11 +30,7 @@ export default async function LessonPage(props: PageProps<'/courses/[id]/lessons
   const access = await loadLesson(id, lessonId)
   if (access.kind === 'not-found') notFound()
   if (access.kind === 'locked') {
-    redirect(
-      access.viewer === 'owner' || access.viewer === 'teacher'
-        ? routes.course(id)
-        : routes.courseLocked(id, 'lesson'),
-    )
+    redirect(access.viewer === 'teacher' ? routes.course(id) : routes.courseLocked(id, 'lesson'))
   }
   const view = access.view
 
@@ -47,7 +44,14 @@ export default async function LessonPage(props: PageProps<'/courses/[id]/lessons
       </header>
       <LessonContent lesson={view.lesson} />
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-6">
-        <MarkDoneButton lessonId={view.lesson.id} done={view.done} />
+        {view.preview ? (
+          <OwnerPreviewNote
+            courseId={view.course.id}
+            text="Це перегляд уроку. Позначки й прогрес бачать лише студенти."
+          />
+        ) : (
+          <MarkDoneButton lessonId={view.lesson.id} done={view.done} />
+        )}
         <LessonPager prevHref={view.prevHref} nextHref={view.nextHref} />
       </footer>
     </LearnShell>
