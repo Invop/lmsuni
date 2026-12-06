@@ -46,10 +46,11 @@ if (existingUsers > 0) {
 }
 
 payload.logger.info('Створюю користувачів…')
-// Послідовно: хук Users робить адміном першого користувача порожньої бази,
+// Послідовно: хук Users робить суперадміном першого користувача порожньої бази,
 // паралельні create побачили б порожню базу всі разом.
 const users = []
 for (const data of [
+  { name: 'Адміністратор платформи', email: 'admin@lms.local', role: 'superadmin' as const },
   { name: 'Олена Коваленко', email: 'olena@lms.local', role: 'admin' as const },
   { name: 'Андрій Мельник', email: 'andrii@lms.local', role: 'admin' as const },
   { name: 'Марія Шевченко', email: 'maria@lms.local', role: 'user' as const },
@@ -57,7 +58,7 @@ for (const data of [
 ]) {
   users.push(await payload.create({ collection: 'users', data: { ...data, password: PASSWORD } }))
 }
-const [olena, andrii, maria, taras] = users
+const [, olena, andrii, maria, taras] = users
 
 payload.logger.info('Створюю курси…')
 
@@ -238,6 +239,7 @@ await payload.update({
 })
 
 payload.logger.info(`Готово. Пароль для всіх користувачів: ${PASSWORD}`)
+payload.logger.info('Суперадмін: admin@lms.local')
 payload.logger.info('Викладачі: olena@lms.local, andrii@lms.local')
 payload.logger.info('Студенти: maria@lms.local, taras@lms.local')
 process.exit(0)

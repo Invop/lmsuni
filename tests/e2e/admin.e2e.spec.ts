@@ -113,4 +113,29 @@ test.describe('Admin Panel', () => {
     await expect(row.getByRole('cell', { name: '70', exact: true })).toBeVisible()
     await context.close()
   })
+
+  test("a teacher sees a student's account in the admin read-only", async ({ browser }) => {
+    const context = await browser.newContext()
+    const teacherPage = await context.newPage()
+    await login({
+      page: teacherPage,
+      user: { email: 'olena@lms.local', password: 'password123' },
+    })
+
+    // maria studies on olena's course, so olena may open her account, but not change it
+    const { docs } = await (
+      await getPayload({ config })
+    ).find({
+      collection: 'users',
+      where: { email: { equals: 'maria@lms.local' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    await teacherPage.goto(`http://localhost:3000/admin/collections/users/${docs[0].id}`)
+    const name = teacherPage.locator('#field-name')
+    await expect(name).toHaveValue('Марія Шевченко')
+    await expect(name).toBeDisabled()
+    await expect(teacherPage.getByRole('button', { name: 'Зберегти' })).toHaveCount(0)
+    await context.close()
+  })
 })

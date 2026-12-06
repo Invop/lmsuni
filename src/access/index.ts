@@ -19,7 +19,16 @@ export const sameId = (a: RelValue, b: RelValue): boolean => {
 export const isAdmin = (user: PayloadRequest['user'] | User | null | undefined): boolean =>
   user?.role === 'admin'
 
+export const isSuperAdmin = (user: Pick<User, 'role'> | null | undefined): boolean =>
+  user?.role === 'superadmin'
+
+/** Викладач або суперадмін: ті, кому відкрита адмінка. */
+export const isStaff = (user: Pick<User, 'role'> | null | undefined): boolean =>
+  isAdmin(user as User | null | undefined) || isSuperAdmin(user)
+
 export const adminOnly: Access = ({ req }) => isAdmin(req.user)
+
+export const staffOnly: Access = ({ req }) => isStaff(req.user)
 
 export const loggedIn: Access = ({ req }) => Boolean(req.user)
 
@@ -27,6 +36,8 @@ export const loggedIn: Access = ({ req }) => Boolean(req.user)
 export const studentOnly: Access = ({ req }) => req.user?.role === 'user'
 
 export const adminOnlyField: FieldAccess = ({ req }) => isAdmin(req.user)
+
+export const superAdminOnlyField: FieldAccess = ({ req }) => isSuperAdmin(req.user)
 
 export const denyField: FieldAccess = () => false
 

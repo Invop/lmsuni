@@ -140,7 +140,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'superadmin';
   updatedAt: string;
   createdAt: string;
   email: string;

@@ -2,14 +2,14 @@ import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
 
 export const testUser = {
-  name: 'E2E Викладач',
+  name: 'E2E Суперадмін',
   email: 'e2e-admin@lms.local',
   password: 'e2e-password',
-  role: 'admin' as const,
+  role: 'superadmin' as const,
 }
 
 /**
- * Seeds a test teacher (admin) for e2e admin tests.
+ * Seeds a test superadmin for e2e admin tests.
  */
 export async function seedTestUser(): Promise<void> {
   const payload = await getPayload({ config })
