@@ -66,6 +66,58 @@ test.describe('Enrolment', () => {
   })
 })
 
+test.describe('Enrolment edge cases', () => {
+  let payload: Payload
+  let student: Awaited<ReturnType<typeof createStudent>>
+  let ux: Awaited<ReturnType<typeof seededCourse>>
+
+  test.beforeAll(async () => {
+    payload = await getPayload({ config })
+    student = await createStudent(payload, 'enrol-edge')
+    ux = await seededCourse(payload, 'Вступ до UX-дизайну')
+  })
+
+  test.afterAll(async () => {
+    await removeStudent(payload, student.user.id)
+  })
+
+  test('«Записатися» from a stale second tab does not enrol twice', async ({ page, context }) => {
+    await signIn(page, student.email, student.password)
+    await page.goto(`${BASE}/courses/${ux.id}`)
+    await waitForHydration(page)
+    const stale = await context.newPage()
+    await stale.goto(`${BASE}/courses/${ux.id}`)
+    await waitForHydration(stale)
+
+    await page.getByRole('button', { name: 'Записатися' }).click()
+    await expect(page.getByRole('link', { name: 'Продовжити навчання' })).toBeVisible()
+    await stale.getByRole('button', { name: 'Записатися' }).click()
+    await expect(stale.getByRole('link', { name: 'Продовжити навчання' })).toBeVisible()
+    await expect(stale.getByText('Не вдалося записатися. Спробуйте ще раз.')).toHaveCount(0)
+    await expect(stale.getByRole('button', { name: 'Записатися' })).toHaveCount(0)
+    const { totalDocs } = await payload.count({
+      collection: 'enrollments',
+      where: { user: { equals: student.user.id }, course: { equals: ux.id } },
+      overrideAccess: true,
+    })
+    expect(totalDocs).toBe(1)
+  })
+
+  test("a draft course is a 404 for a student, like an address that doesn't exist", async ({
+    page,
+  }) => {
+    const draft = await seededCourse(payload, 'React для практиків')
+    await signIn(page, student.email, student.password)
+    const res = await page.goto(`${BASE}/courses/${draft.id}`)
+    expect(res?.status()).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Сторінку не знайдено' })).toBeVisible()
+    await expect(
+      page.getByText('Можливо, курс ще не опубліковано або адреса неправильна.'),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'До каталогу' })).toBeVisible()
+  })
+})
+
 test.describe('Lessons', () => {
   let payload: Payload
   let student: Awaited<ReturnType<typeof createStudent>>
@@ -221,6 +273,34 @@ test.describe('Test', () => {
     )
     await page.reload()
     await expect(page.getByText(/Кращий результат:\s*100\s%/)).toBeVisible()
+  })
+
+  test('a worse attempt after a pass keeps the best result', async ({ browser }) => {
+    const other = await createStudent(payload, 'best-score')
+    try {
+      await enrollAs(payload, other.user.id, js.id, [])
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      await signIn(page, other.email, other.password)
+      await page.goto(`${BASE}/courses/${js.id}/test`)
+      await waitForHydration(page)
+      await pick(page, ['const', '"string"', 'У браузері'])
+      await page.getByRole('button', { name: 'Завершити тест' }).click()
+      await expect(page.getByText('Складено', { exact: true }).first()).toBeVisible()
+      await page.getByRole('button', { name: 'Пройти ще раз' }).click()
+      await pick(page, ['let', '"number"', 'У базі даних'])
+      await page.getByRole('button', { name: 'Завершити тест' }).click()
+      // the best attempt counts: 0 % now, yet the course test stays passed at 100 %
+      const card = page.getByRole('main')
+      await expect(card.getByText(/^0\s%$/)).toBeVisible()
+      await expect(card.getByText(/^Кращий результат:\s*100\s%$/)).toHaveCount(2)
+      await expect(card.getByText('Не складено')).toHaveCount(0)
+      await page.reload()
+      await expect(page.getByText(/Кращий результат:\s*100\s%/)).toBeVisible()
+      await context.close()
+    } finally {
+      await removeStudent(payload, other.user.id)
+    }
   })
 
   test('a guest is sent to the course page with an alert', async ({ page }) => {
