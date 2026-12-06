@@ -21,4 +21,10 @@ describe('TestIntro', () => {
     render(<TestIntro questionCount={10} passingScore={70} bestScore={80} />)
     expect(screen.getByText('Складено')).toBeInTheDocument()
   })
+
+  it('best exactly at the passing score is passed', () => {
+    render(<TestIntro questionCount={10} passingScore={70} bestScore={70} />)
+    expect(screen.getByText('Складено')).toBeInTheDocument()
+    expect(screen.queryByText('Не складено')).toBeNull()
+  })
 })

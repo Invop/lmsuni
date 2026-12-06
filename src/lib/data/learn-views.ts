@@ -79,10 +79,11 @@ export async function getLessonView(
     return { kind: 'locked', viewer: viewer === 'enrolled' ? 'student' : viewer }
   }
 
+  // depth 1 fills rich-text upload nodes (Media is public); the view maps fields one by one.
   const lesson = await payload.findByID({
     collection: 'lessons',
     id,
-    depth: 0,
+    depth: 1,
     disableErrors: true,
     overrideAccess: false,
     user,

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { countUk, formatPercent, QUESTION_FORMS } from '@/lib/format'
+import { isTestPassed } from '@/lib/progress'
 
 export function TestIntro({
   questionCount,
@@ -24,7 +25,7 @@ export function TestIntro({
             <span>
               Кращий результат: <strong>{formatPercent(bestScore)}</strong>
             </span>
-            {bestScore >= passingScore ? (
+            {isTestPassed(bestScore, passingScore) ? (
               <Badge variant="success">Складено</Badge>
             ) : (
               <Badge variant="destructive">Не складено</Badge>

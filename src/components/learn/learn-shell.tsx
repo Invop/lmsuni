@@ -40,7 +40,7 @@ export function LearnShell({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-1">
-      <div className="hidden w-[288px] shrink-0 lg:flex lg:flex-col">
+      <div className="hidden w-[288px] shrink-0 lg:flex lg:flex-col [&>aside]:flex-1">
         <LessonSidebar {...sidebarProps(ctx, current)} />
       </div>
       <main className="min-w-0 flex-1 px-6 pt-8 pb-20 lg:px-12">

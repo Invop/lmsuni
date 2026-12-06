@@ -1,10 +1,11 @@
 import { getPayload, type Payload } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import { getCourseDetail } from '@/lib/data/course'
 import { getLessonView, getTestView } from '@/lib/data/learn-views'
 import type { User } from '@/payload-types'
+
 import { seededCourse } from '../helpers/student'
 
 let payload: Payload
@@ -70,6 +71,23 @@ describe('learn views (seeded lms.db)', () => {
       false,
       false,
     ])
+  })
+
+  it('reads the lesson for the student at depth 1, so rich-text uploads are filled', async () => {
+    const findByID = vi.spyOn(payload, 'findByID')
+    try {
+      await getLessonView(payload, maria, String(js.id), String(js.lessonIds[1]))
+      expect(findByID).toHaveBeenCalledWith(
+        expect.objectContaining({
+          collection: 'lessons',
+          depth: 1,
+          overrideAccess: false,
+          user: maria,
+        }),
+      )
+    } finally {
+      findByID.mockRestore()
+    }
   })
 
   it('video lessons; the last one leads to the test', async () => {

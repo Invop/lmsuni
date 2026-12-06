@@ -115,6 +115,11 @@ test.describe('Lessons', () => {
       'JavaScript — мова, яка оживляє вебсторінки.',
     )
     await expect(page.getByRole('button', { name: 'Попередній' })).toBeDisabled()
+    // The sidebar's background and border run the full height of the content area.
+    const sidebar = await page.getByRole('complementary', { name: 'Навігація курсу' }).boundingBox()
+    const main = await page.getByRole('main').boundingBox()
+    expect(main?.height).toBeGreaterThan(0)
+    expect(sidebar?.height).toBe(main?.height)
   })
 
   test('a lesson of another course is a 404', async ({ page }) => {
