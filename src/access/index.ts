@@ -1,4 +1,4 @@
-import type { Access, FieldAccess, PayloadRequest, Where } from 'payload'
+import type { Access, BaseFilter, FieldAccess, FilterOptions, PayloadRequest, Where } from 'payload'
 
 import type { User } from '@/payload-types'
 
@@ -126,3 +126,22 @@ export const publishedOrOwnCourse =
     const own: Where = { [`${prefix}owner`]: { equals: req.user.id } }
     return { or: [published, own] }
   }
+
+/**
+ * Списки в адмінці: викладач бачить лише свої курси та їхні документи.
+ * `prefix` — шлях до курсу: '' для самих курсів, 'course.' для решти.
+ */
+export const ownCoursesBaseFilter =
+  (prefix: '' | 'course.'): BaseFilter =>
+  ({ req }) =>
+    req.user && isAdmin(req.user) ? { [`${prefix}owner`]: { equals: req.user.id } } : null
+
+/**
+ * Вибір курсу в полях: викладачу пропонуються лише його курси. Payload перевіряє
+ * `filterOptions` і під час збереження, тому студентів і запити без користувача
+ * (seed, Local API) не обмежуємо: їхні права вирішує access.
+ */
+export const ownCourseOptions =
+  (prefix: '' | 'course.'): FilterOptions =>
+  ({ user }) =>
+    user?.role === 'admin' ? { [`${prefix}owner`]: { equals: user.id } } : true

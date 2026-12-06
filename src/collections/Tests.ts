@@ -1,6 +1,13 @@
 import { ValidationError, type CollectionConfig, type FieldAccess } from 'payload'
 
-import { isCourseOwner, ownCourseChildren, ownsCourseInData, publishedOrOwnCourse } from '@/access'
+import {
+  isCourseOwner,
+  ownCourseChildren,
+  ownCourseOptions,
+  ownCoursesBaseFilter,
+  ownsCourseInData,
+  publishedOrOwnCourse,
+} from '@/access'
 
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 5
@@ -17,6 +24,7 @@ export const Tests: CollectionConfig = {
   admin: {
     useAsTitle: 'id',
     defaultColumns: ['course', 'passingScore', 'updatedAt'],
+    baseFilter: ownCoursesBaseFilter('course.'),
   },
   access: {
     create: ownsCourseInData,
@@ -60,6 +68,7 @@ export const Tests: CollectionConfig = {
       required: true,
       unique: true,
       access: { update: () => false },
+      filterOptions: ownCourseOptions(''),
     },
     {
       name: 'passingScore',

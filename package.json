@@ -24,6 +24,7 @@
     "@payloadcms/db-sqlite": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
     "@payloadcms/ui": "3.94.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

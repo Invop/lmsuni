@@ -21,7 +21,7 @@ test.describe('Admin Panel', () => {
   test('can navigate to dashboard', async () => {
     await page.goto('http://localhost:3000/admin')
     await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
+    const dashboardArtifact = page.locator('span[title="Головна"]').first()
     await expect(dashboardArtifact).toBeVisible()
   })
 
@@ -37,5 +37,26 @@ test.describe('Admin Panel', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
+  })
+
+  test("a teacher's admin lists only their own courses and previews on the site", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext()
+    const teacherPage = await context.newPage()
+    await login({
+      page: teacherPage,
+      user: { email: 'olena@lms.local', password: 'password123' },
+    })
+
+    await teacherPage.goto('http://localhost:3000/admin/collections/courses')
+    await expect(teacherPage.getByText('Основи JavaScript').first()).toBeVisible()
+    await expect(teacherPage.getByText('Python для аналізу даних').first()).toBeVisible()
+    await expect(teacherPage.getByText('Вступ до UX-дизайну')).toHaveCount(0)
+
+    await teacherPage.getByText('Основи JavaScript').first().click()
+    await expect(teacherPage.getByRole('link', { name: 'Попередній перегляд' })).toBeVisible()
+    await expect(teacherPage.getByText('Що таке JavaScript').first()).toBeVisible()
+    await context.close()
   })
 })

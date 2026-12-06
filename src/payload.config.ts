@@ -1,6 +1,7 @@
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
+import { uk } from '@payloadcms/translations/languages/uk'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
@@ -20,6 +21,7 @@ export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   admin: {
     user: Users.slug,
+    dateFormat: 'dd.MM.yyyy HH:mm',
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -27,6 +29,7 @@ export default buildConfig({
       titleSuffix: ' · LMS',
     },
   },
+  i18n: { supportedLanguages: { uk }, fallbackLanguage: 'uk' },
   collections: [Users, Courses, Lessons, Tests, Enrollments, TestAttempts, Media],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

@@ -2,6 +2,8 @@ import { APIError, type CollectionConfig } from 'payload'
 
 import {
   canReadCourseContent,
+  ownCourseOptions,
+  ownCoursesBaseFilter,
   ownCourseChildren,
   ownsCourseInData,
   publishedOrOwnCourse,
@@ -20,6 +22,7 @@ export const Lessons: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'course', 'type', 'order'],
+    baseFilter: ownCoursesBaseFilter('course.'),
   },
   defaultSort: 'order',
   access: {
@@ -89,6 +92,7 @@ export const Lessons: CollectionConfig = {
       required: true,
       index: true,
       access: { update: () => false },
+      filterOptions: ownCourseOptions(''),
     },
     {
       name: 'title',
@@ -129,7 +133,10 @@ export const Lessons: CollectionConfig = {
         condition: (data) => isVideoLesson(data),
         description: 'YouTube або Vimeo',
       },
-      validate: (value: string | null | undefined, { siblingData }: { siblingData: { type?: string } }) => {
+      validate: (
+        value: string | null | undefined,
+        { siblingData }: { siblingData: { type?: string } },
+      ) => {
         if (!isVideoLesson(siblingData)) return true
         if (!value?.trim()) return 'Вкажіть посилання на відео'
         return isVideoUrl(value) ? true : 'Потрібне посилання YouTube або Vimeo'

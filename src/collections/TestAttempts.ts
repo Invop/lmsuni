@@ -1,6 +1,14 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnlyField, denyField, isAdmin, relId, studentOnly } from '@/access'
+import {
+  adminOnlyField,
+  denyField,
+  isAdmin,
+  ownCourseOptions,
+  ownCoursesBaseFilter,
+  relId,
+  studentOnly,
+} from '@/access'
 import { gradeAttempt } from '@/lib/grading'
 import { isTestPassed } from '@/lib/progress'
 
@@ -13,6 +21,7 @@ export const TestAttempts: CollectionConfig = {
   labels: { singular: 'Спроба тесту', plural: 'Спроби тестів' },
   admin: {
     defaultColumns: ['user', 'course', 'score', 'passed', 'createdAt'],
+    baseFilter: ownCoursesBaseFilter('course.'),
   },
   access: {
     create: studentOnly,
@@ -48,7 +57,9 @@ export const TestAttempts: CollectionConfig = {
 
         const { totalDocs: enrolled } = await req.payload.count({
           collection: 'enrollments',
-          where: { and: [{ user: { equals: relId(data.user) } }, { course: { equals: course.id } }] },
+          where: {
+            and: [{ user: { equals: relId(data.user) } }, { course: { equals: course.id } }],
+          },
           overrideAccess: true,
           req,
         })
@@ -126,6 +137,7 @@ export const TestAttempts: CollectionConfig = {
       relationTo: 'tests',
       required: true,
       index: true,
+      filterOptions: ownCourseOptions('course.'),
     },
     {
       // Заповнює сервер з тесту.
@@ -136,6 +148,7 @@ export const TestAttempts: CollectionConfig = {
       index: true,
       access: { create: denyField, update: denyField },
       admin: { readOnly: true },
+      filterOptions: ownCourseOptions(''),
     },
     {
       name: 'answers',

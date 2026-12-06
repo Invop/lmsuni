@@ -1,6 +1,14 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnlyField, denyField, isAdmin, relId, studentOnly } from '@/access'
+import {
+  adminOnlyField,
+  denyField,
+  isAdmin,
+  ownCourseOptions,
+  ownCoursesBaseFilter,
+  relId,
+  studentOnly,
+} from '@/access'
 
 /**
  * Запис студента на курс. Тут же зберігаються пройдені уроки та найкращий
@@ -11,6 +19,7 @@ export const Enrollments: CollectionConfig = {
   labels: { singular: 'Запис на курс', plural: 'Записи на курси' },
   admin: {
     defaultColumns: ['user', 'course', 'bestTestScore', 'createdAt'],
+    baseFilter: ownCoursesBaseFilter('course.'),
   },
   // Повторний запис неможливий і на рівні БД.
   indexes: [{ fields: ['user', 'course'], unique: true }],
@@ -107,6 +116,7 @@ export const Enrollments: CollectionConfig = {
       required: true,
       index: true,
       access: { update: denyField },
+      filterOptions: ownCourseOptions(''),
     },
     {
       name: 'completedLessons',

@@ -1,6 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnly, isAdmin, publishedOrOwnCourse, relId } from '@/access'
+import { adminOnly, isAdmin, ownCoursesBaseFilter, publishedOrOwnCourse, relId } from '@/access'
+import { routes } from '@/lib/routes'
 
 export const COURSE_TITLE_MIN = 3
 export const COURSE_TITLE_MAX = 120
@@ -11,7 +12,9 @@ export const Courses: CollectionConfig = {
   labels: { singular: 'Курс', plural: 'Курси' },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'status', 'owner', 'updatedAt'],
+    defaultColumns: ['title', 'status', 'updatedAt'],
+    baseFilter: ownCoursesBaseFilter(''),
+    preview: (doc) => `${process.env.NEXT_PUBLIC_SERVER_URL ?? ''}${routes.course(String(doc.id))}`,
   },
   access: {
     create: adminOnly,
