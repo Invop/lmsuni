@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { testStatus, toCatalogCard, toDashboardCard } from '@/lib/data/mappers'
-import type { Course, Enrollment } from '@/payload-types'
+import {
+  completedIdsOf,
+  progressOf,
+  testStatus,
+  toCatalogCard,
+  toDashboardCard,
+  toQuizQuestions,
+} from '@/lib/data/mappers'
+import type { Course, Enrollment, Test } from '@/payload-types'
 
 const course = {
   id: 1,
@@ -65,5 +72,42 @@ describe('toDashboardCard', () => {
       progress: 50,
       test: null,
     })
+  })
+})
+
+describe('learn helpers', () => {
+  it('completedIdsOf keeps only this course lessons, in course order', () => {
+    expect(completedIdsOf(course, enrol(67, [13, 11, 99]))).toEqual([11, 13])
+  })
+
+  it('progressOf is exported', () => {
+    expect(progressOf(course, enrol(70))).toBe(60)
+  })
+
+  it('toQuizQuestions drops isCorrect', () => {
+    const test = {
+      id: 5,
+      passingScore: 70,
+      questions: [
+        {
+          id: 'q1',
+          text: 'Питання?',
+          options: [
+            { id: 'o1', text: 'Так', isCorrect: true },
+            { id: 'o2', text: 'Ні', isCorrect: false },
+          ],
+        },
+      ],
+    } as unknown as Test
+    expect(toQuizQuestions(test)).toEqual([
+      {
+        id: 'q1',
+        text: 'Питання?',
+        options: [
+          { id: 'o1', text: 'Так' },
+          { id: 'o2', text: 'Ні' },
+        ],
+      },
+    ])
   })
 })

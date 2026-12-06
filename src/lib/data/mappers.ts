@@ -1,5 +1,6 @@
 import { relId } from '@/access'
 import { computeProgress, isTestPassed } from '@/lib/progress'
+import type { QuizTakeQuestion } from '@/components/forms/quiz-take-form'
 import type { TestStatus } from '@/lib/course-facts'
 import type { Course, Enrollment, Test, User } from '@/payload-types'
 
@@ -42,7 +43,7 @@ export const testOf = (course: Course): Test | null => {
   return doc && typeof doc === 'object' ? doc : null
 }
 
-const progressOf = (course: Course, enrollment: Enrollment): number => {
+export const progressOf = (course: Course, enrollment: Enrollment): number => {
   const test = testOf(course)
   return computeProgress({
     lessonIds: lessonIdsOf(course),
@@ -51,6 +52,22 @@ const progressOf = (course: Course, enrollment: Enrollment): number => {
     testPassed: test ? isTestPassed(enrollment.bestTestScore, test.passingScore) : false,
   })
 }
+
+/** Пройдені уроки саме цього курсу, у порядку курсу. */
+export const completedIdsOf = (course: Course, enrollment: Enrollment): number[] => {
+  const done = new Set((enrollment.completedLessons ?? []).map((lesson) => Number(relId(lesson))))
+  return lessonIdsOf(course)
+    .map(Number)
+    .filter((id) => done.has(id))
+}
+
+/** Питання для клієнта: поле за полем, без `isCorrect`. */
+export const toQuizQuestions = (test: Test): QuizTakeQuestion[] =>
+  test.questions.map((question) => ({
+    id: String(question.id),
+    text: question.text,
+    options: question.options.map((option) => ({ id: String(option.id), text: option.text })),
+  }))
 
 export const toCatalogCard = (course: Course, enrollment?: Enrollment): CatalogCard => ({
   id: course.id,
