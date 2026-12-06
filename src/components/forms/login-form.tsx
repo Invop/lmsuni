@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import type { LoginError } from '@/lib/api/auth'
 import { loginSchema, type LoginValues } from '@/lib/validation/auth'
 
 const MESSAGE = 'text-[13px] font-medium text-destructive'
@@ -26,8 +27,8 @@ export function LoginForm({
   onSubmit,
   defaultValues,
   preview,
-}: FormProps<LoginValues, 'invalid-credentials'>) {
-  const flow = useSubmitFlow<'invalid-credentials'>({
+}: FormProps<LoginValues, LoginError>) {
+  const flow = useSubmitFlow<LoginError>({
     preview,
     previewError: 'invalid-credentials',
   })
@@ -63,6 +64,11 @@ export function LoginForm({
       <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {flow.error === 'invalid-credentials' ? (
           <FormAlert title="Невірний email або пароль" />
+        ) : flow.error === 'locked' ? (
+          <FormAlert
+            title="Забагато невдалих спроб входу"
+            description="Вхід тимчасово заблоковано. Спробуйте пізніше."
+          />
         ) : flow.error === 'unknown' ? (
           <FormAlert title="Не вдалося увійти. Спробуйте ще раз." />
         ) : null}

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url'
 
 import { Courses } from './collections/Courses'
 import { Enrollments } from './collections/Enrollments'
+import { translateErrors } from './collections/hooks/translate-errors'
 import { Lessons } from './collections/Lessons'
 import { Media } from './collections/Media'
 import { TestAttempts } from './collections/TestAttempts'
@@ -21,6 +22,8 @@ export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   admin: {
     user: Users.slug,
+    // Вбудована іконка замість Gravatar: без запиту до gravatar.com і без англійського alt «yas».
+    avatar: 'default',
     dateFormat: 'dd.MM.yyyy HH:mm',
     importMap: {
       baseDir: path.resolve(dirname),
@@ -31,6 +34,8 @@ export default buildConfig({
   },
   i18n: { supportedLanguages: { uk }, fallbackLanguage: 'uk' },
   collections: [Users, Courses, Lessons, Tests, Enrollments, TestAttempts, Media],
+  // Повідомлення про помилки, які бачить користувач, — українською (див. хук).
+  hooks: { afterError: [translateErrors] },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

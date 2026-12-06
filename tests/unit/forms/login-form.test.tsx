@@ -47,6 +47,17 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText('Пароль')).toHaveValue(creds.password)
   })
 
+  it('locked → «Забагато невдалих спроб входу»', async () => {
+    const user = userEvent.setup()
+    render(
+      <LoginForm onSubmit={async () => ({ ok: false, error: 'locked' })} defaultValues={creds} />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Увійти' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Забагато невдалих спроб входу')
+    expect(alert).toHaveTextContent('Вхід тимчасово заблоковано. Спробуйте пізніше.')
+  })
+
   it('unknown → «Не вдалося увійти. Спробуйте ще раз.»', async () => {
     const user = userEvent.setup()
     render(

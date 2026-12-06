@@ -19,6 +19,12 @@ export function readFieldErrors(body: unknown): FieldError[] {
   return result
 }
 
+/** True when Payload refused a login because the account is locked (see `translateErrors`). */
+export function isLockedLogin(body: unknown): boolean {
+  if (!isRecord(body) || !Array.isArray(body.errors)) return false
+  return body.errors.some((error) => isRecord(error) && error.name === 'LockedAuth')
+}
+
 /** Parses a response body as JSON; an unreadable body counts as `{}`. */
 export async function readJson(response: Response): Promise<unknown> {
   try {

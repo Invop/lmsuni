@@ -9,6 +9,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       className="toaster group"
+      containerAriaLabel="Сповіщення"
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -35,6 +36,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        closeButtonAriaLabel: "Закрити сповіщення",
         classNames: {
           toast: "cn-toast",
         },

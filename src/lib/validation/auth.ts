@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 const EMAIL_MESSAGE = 'Введіть коректний email, наприклад name@example.com'
 const NAME_MESSAGE = "Ім'я має містити від 2 до 60 символів"

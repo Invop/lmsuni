@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 import { isVideoUrl } from '@/lib/video'
 

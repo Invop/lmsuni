@@ -1,3 +1,4 @@
+import { initI18n } from '@payloadcms/translations'
 import { getPayload, type FilterOptionsProps, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -56,6 +57,58 @@ describe('admin configuration', () => {
   it('the admin speaks Ukrainian', () => {
     expect(payload.config.i18n.fallbackLanguage).toBe('uk')
     expect(Object.keys(payload.config.i18n.supportedLanguages)).toEqual(['uk'])
+  })
+
+  it('every visible field, array row and collection label is Ukrainian', async () => {
+    const i18n = await initI18n({ config: payload.config.i18n, context: 'api', language: 'uk' })
+    const text = (label: unknown): string =>
+      typeof label === 'function'
+        ? String(label({ i18n, t: i18n.t }))
+        : typeof label === 'object' && label !== null
+          ? String((label as Record<string, unknown>).uk)
+          : String(label)
+    const english: string[] = []
+    const check = (where: string, label: unknown) => {
+      if (label === false) return
+      const value = text(label)
+      // «Email» is the design's word for the field (site forms say it too) and Payload's own uk text
+      if (value === 'Email') return
+      if (!/[А-Яа-яІіЇїЄєҐґ]/.test(value)) english.push(`${where}: ${value}`)
+    }
+    type F = {
+      type: string
+      name?: string
+      label?: unknown
+      labels?: { singular?: unknown }
+      hidden?: boolean
+      admin?: { hidden?: boolean; disabled?: boolean }
+      fields?: F[]
+      tabs?: F[]
+    }
+    const walk = (slug: string, fields: F[]) => {
+      for (const f of fields) {
+        if (f.hidden || f.admin?.hidden || f.admin?.disabled || f.type === 'ui') continue
+        const where = `${slug}.${f.name ?? f.type}`
+        // ID is the same word in Ukrainian
+        if (f.name && f.name !== 'id' && f.type !== 'row' && f.type !== 'tabs') {
+          check(where, f.label ?? f.name)
+        }
+        if (f.type === 'array' || f.type === 'blocks')
+          check(`${where} (рядок)`, f.labels?.singular ?? f.name)
+        if (f.fields) walk(slug, f.fields)
+        if (f.tabs) walk(slug, f.tabs)
+      }
+    }
+    for (const { config: c } of Object.values(payload.collections)) {
+      if (c.slug.startsWith('payload-')) continue
+      check(`${c.slug} (колекція)`, c.labels.plural)
+      walk(c.slug, c.fields as unknown as F[])
+    }
+    expect(english).toEqual([])
+  })
+
+  it('the account icon is drawn locally, not fetched from Gravatar with an English alt', () => {
+    expect(payload.config.admin.avatar).toBe('default')
   })
 
   it("lists show only the teacher's own documents", async () => {

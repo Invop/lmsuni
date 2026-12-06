@@ -175,6 +175,7 @@ export const TestAttempts: CollectionConfig = {
     {
       name: 'answers',
       label: 'Відповіді',
+      labels: { singular: 'Відповідь', plural: 'Відповіді' },
       type: 'array',
       fields: [
         { name: 'questionId', label: 'ID питання', type: 'text', required: true },

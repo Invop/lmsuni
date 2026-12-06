@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 5

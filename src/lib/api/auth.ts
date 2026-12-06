@@ -1,5 +1,5 @@
 import type { ActionResult } from '@/components/forms/types'
-import { readFieldErrors, readJson } from '@/lib/api/payload-errors'
+import { isLockedLogin, readFieldErrors, readJson } from '@/lib/api/payload-errors'
 import type { LoginValues, RegisterValues } from '@/lib/validation/auth'
 
 const post = (url: string, body?: unknown) =>
@@ -10,11 +10,17 @@ const post = (url: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   })
 
-export async function loginUser(v: LoginValues): Promise<ActionResult<'invalid-credentials'>> {
+export type LoginError = 'invalid-credentials' | 'locked'
+
+export async function loginUser(v: LoginValues): Promise<ActionResult<LoginError>> {
   try {
     const response = await post('/api/users/login', { email: v.email, password: v.password })
     if (response.ok) return { ok: true }
-    if (response.status === 401) return { ok: false, error: 'invalid-credentials' }
+    if (response.status === 401) {
+      // Payload locks an account after five failed attempts and answers 401 then too.
+      const locked = isLockedLogin(await readJson(response))
+      return { ok: false, error: locked ? 'locked' : 'invalid-credentials' }
+    }
     return { ok: false, error: 'unknown' }
   } catch {
     return { ok: false, error: 'unknown' }

@@ -51,6 +51,16 @@ describe('loginUser', () => {
     })
   })
 
+  it('401 LockedAuth (п’ять невдалих спроб) → locked', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(401, { errors: [{ name: 'LockedAuth', message: 'Цей користувач заблокований…' }] }),
+    )
+    expect(await loginUser({ email: 'a@b.c', password: 'x' })).toEqual({
+      ok: false,
+      error: 'locked',
+    })
+  })
+
   it('500 → unknown', async () => {
     fetchMock.mockResolvedValueOnce(json(500))
     expect(await loginUser({ email: 'a@b.c', password: 'x' })).toEqual({
