@@ -26,8 +26,6 @@ export const isSuperAdmin = (user: Pick<User, 'role'> | null | undefined): boole
 export const isStaff = (user: Pick<User, 'role'> | null | undefined): boolean =>
   isAdmin(user as User | null | undefined) || isSuperAdmin(user)
 
-export const adminOnly: Access = ({ req }) => isAdmin(req.user)
-
 export const staffOnly: Access = ({ req }) => isStaff(req.user)
 
 export const loggedIn: Access = ({ req }) => Boolean(req.user)
