@@ -36,7 +36,7 @@ test.describe('Dashboard and end-to-end flows', () => {
     await expect(page.getByRole('link', { name: 'Увійти' })).toBeVisible()
   })
 
-  test('teacher is sent to the interim course list', async ({ page }) => {
+  test("teacher's cabinet is the admin", async ({ page }) => {
     await page.goto(`${BASE}/login`)
     await waitForHydration(page)
     await page.getByLabel('Email').fill('olena@lms.local')
@@ -44,5 +44,12 @@ test.describe('Dashboard and end-to-end flows', () => {
     await page.getByRole('button', { name: 'Увійти' }).click()
     // the first hit of the Payload admin compiles on demand in dev, so allow extra time
     await expect(page).toHaveURL(/\/admin\/collections\/courses/, { timeout: 30_000 })
+    // the site header offers course creation in the admin
+    await page.goto(`${BASE}/courses`)
+    await waitForHydration(page)
+    await expect(page.getByRole('link', { name: 'Створити курс' })).toHaveAttribute(
+      'href',
+      '/admin/collections/courses/create',
+    )
   })
 })

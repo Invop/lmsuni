@@ -8,7 +8,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }))
 vi.mock('@/lib/api/auth')
-vi.mock('@/lib/api/courses')
 vi.mock('sonner')
 
 describe('SiteHeader', () => {
@@ -31,11 +30,14 @@ describe('SiteHeader', () => {
     render(<SiteHeader user={{ name: 'Марія Шевченко', email: 'maria@lms.local', role: 'user' }} />)
     expect(screen.getByRole('button', { name: 'Меню користувача' })).toHaveTextContent('МШ')
     expect(screen.getByRole('link', { name: 'Мій кабінет' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Створити курс' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Створити курс' })).not.toBeInTheDocument()
   })
 
   it('teacher header has «Створити курс»', () => {
     render(<SiteHeader user={{ name: 'Іван Петренко', email: 'ivan@lms.local', role: 'admin' }} />)
-    expect(screen.getByRole('button', { name: 'Створити курс' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Створити курс' })).toHaveAttribute(
+      'href',
+      '/admin/collections/courses/create',
+    )
   })
 })

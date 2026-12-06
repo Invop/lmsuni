@@ -10,7 +10,8 @@ export const routes = {
   register: '/register',
   dashboard: '/dashboard',
   devForms: '/dev/forms',
-  // Interim Payload-admin targets; they move to `/teach/...` when the teacher editor exists.
+  // The teacher works in the Payload admin.
   teacherHome: '/admin/collections/courses',
+  courseCreate: '/admin/collections/courses/create',
   courseEditor: (id: number | string) => `/admin/collections/courses/${id}`,
 }
