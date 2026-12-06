@@ -1,6 +1,13 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnly, isAdmin, ownCoursesBaseFilter, publishedOrOwnCourse, relId } from '@/access'
+import {
+  adminOnly,
+  isAdmin,
+  isCourseOwner,
+  ownCoursesBaseFilter,
+  publishedOrOwnCourse,
+  relId,
+} from '@/access'
 import { routes } from '@/lib/routes'
 
 export const COURSE_TITLE_MIN = 3
@@ -143,6 +150,21 @@ export const Courses: CollectionConfig = {
       collection: 'tests',
       on: 'course',
       defaultLimit: 1,
+    },
+    {
+      // Студенти курсу й їхній прогрес: лише власнику. Сайт цей join не вантажить
+      // (`joins: { students: false }`): Payload перевіряє доступ до записів, а не до поля.
+      name: 'students',
+      label: 'Студенти',
+      type: 'join',
+      collection: 'enrollments',
+      on: 'course',
+      defaultLimit: 100,
+      admin: {
+        allowCreate: false,
+        defaultColumns: ['user', 'progress', 'bestTestScore', 'createdAt'],
+      },
+      access: { read: ({ req, doc }) => isCourseOwner(req, doc?.id) },
     },
   ],
 }

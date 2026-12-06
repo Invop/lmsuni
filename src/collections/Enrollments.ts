@@ -9,6 +9,7 @@ import {
   relId,
   studentOnly,
 } from '@/access'
+import { enrollmentProgress } from '@/collections/hooks/enrollment-progress'
 
 /**
  * Запис студента на курс. Тут же зберігаються пройдені уроки та найкращий
@@ -18,7 +19,7 @@ export const Enrollments: CollectionConfig = {
   slug: 'enrollments',
   labels: { singular: 'Запис на курс', plural: 'Записи на курси' },
   admin: {
-    defaultColumns: ['user', 'course', 'bestTestScore', 'createdAt'],
+    defaultColumns: ['user', 'course', 'progress', 'bestTestScore', 'createdAt'],
     baseFilter: ownCoursesBaseFilter('course.'),
   },
   // Повторний запис неможливий і на рівні БД.
@@ -135,6 +136,16 @@ export const Enrollments: CollectionConfig = {
       max: 100,
       access: { create: denyField, update: denyField },
       admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      // Не зберігається: рахується під час читання і лише для власника курсу.
+      name: 'progress',
+      label: 'Прогрес, %',
+      type: 'number',
+      virtual: true,
+      access: { create: denyField, update: denyField },
+      admin: { readOnly: true },
+      hooks: { afterRead: [enrollmentProgress] },
     },
   ],
 }

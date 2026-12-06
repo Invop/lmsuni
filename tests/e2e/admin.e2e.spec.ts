@@ -59,4 +59,24 @@ test.describe('Admin Panel', () => {
     await expect(teacherPage.getByText('Що таке JavaScript').first()).toBeVisible()
     await context.close()
   })
+
+  test("the course page in the admin lists the owner's students with their progress", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext()
+    const teacherPage = await context.newPage()
+    await login({
+      page: teacherPage,
+      user: { email: 'olena@lms.local', password: 'password123' },
+    })
+
+    await teacherPage.goto('http://localhost:3000/admin/collections/courses')
+    await teacherPage.getByText('Основи JavaScript').first().click()
+    // the admin resolves student names only for rows that have been scrolled into view
+    await teacherPage.getByRole('heading', { name: 'Студенти' }).scrollIntoViewIfNeeded()
+    const row = teacherPage.getByRole('row').filter({ hasText: 'Марія Шевченко' })
+    await expect(row).toBeVisible()
+    await expect(row).toContainText('40')
+    await context.close()
+  })
 })

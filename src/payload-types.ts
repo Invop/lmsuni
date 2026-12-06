@@ -83,6 +83,7 @@ export interface Config {
     courses: {
       lessons: 'lessons';
       test: 'tests';
+      students: 'enrollments';
     };
   };
   collectionsSelect: {
@@ -180,6 +181,11 @@ export interface Course {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  students?: {
+    docs?: (number | Enrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -249,6 +255,7 @@ export interface Enrollment {
   course: number | Course;
   completedLessons?: (number | Lesson)[] | null;
   bestTestScore?: number | null;
+  progress?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -424,6 +431,7 @@ export interface CoursesSelect<T extends boolean = true> {
   owner?: T;
   lessons?: T;
   test?: T;
+  students?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -474,6 +482,7 @@ export interface EnrollmentsSelect<T extends boolean = true> {
   course?: T;
   completedLessons?: T;
   bestTestScore?: T;
+  progress?: T;
   updatedAt?: T;
   createdAt?: T;
 }

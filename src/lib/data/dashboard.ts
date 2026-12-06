@@ -23,6 +23,7 @@ export async function getStudentCourses(payload: Payload, user: User): Promise<D
     where: { id: { in: enrollments.map((e) => relId(e.course)!) } },
     pagination: false,
     depth: 1,
+    joins: { students: false },
     overrideAccess: false,
     user,
   })

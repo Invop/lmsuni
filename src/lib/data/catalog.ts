@@ -25,6 +25,7 @@ export async function getCatalog(
     sort: 'createdAt',
     pagination: false,
     depth: 1,
+    joins: { students: false },
     overrideAccess: false,
     user,
   })
@@ -37,7 +38,8 @@ export async function getCatalog(
       // Явно за користувачем: викладач бачить записи студентів своїх курсів.
       where: { user: { equals: user.id } },
       pagination: false,
-      depth: 1,
+      // depth 0: вкладений курс інакше завантажив би усі свої join-и, зокрема students.
+      depth: 0,
       overrideAccess: false,
       user,
     })

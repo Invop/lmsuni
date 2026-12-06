@@ -35,6 +35,7 @@ export async function loadCourseForViewer(
     collection: 'courses',
     id: Number(id),
     depth: 1,
+    joins: { students: false },
     disableErrors: true,
     overrideAccess: false,
     user,

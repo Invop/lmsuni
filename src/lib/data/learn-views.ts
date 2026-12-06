@@ -87,6 +87,8 @@ export async function getLessonView(
     collection: 'lessons',
     id,
     depth: 1,
+    // the nested course read selects only its title, so it runs no joins (students included)
+    populate: { courses: { title: true } },
     disableErrors: true,
     overrideAccess: false,
     user,
