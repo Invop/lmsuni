@@ -1,4 +1,4 @@
-import { getPayload, type Payload } from 'payload'
+import { Forbidden, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
@@ -43,14 +43,34 @@ describe('teachers do not study', () => {
     ).rejects.toThrow()
   })
 
-  it('a teacher cannot submit an attempt', async () => {
+  it('a teacher cannot submit an attempt; a student can', async () => {
+    // Everything else is valid (enrolled, complete correct answers), so only access can reject.
+    await enrollAs(payload, T.id, C.id)
+    const test = await payload.findByID({
+      collection: 'tests',
+      id: C.testId!,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const answers = test.questions.map((q) => ({
+      questionId: q.id!,
+      optionId: q.options.find((o) => o.isCorrect)!.id!,
+    }))
+
     await expect(
       payload.create({
         collection: 'test-attempts',
-        data: { user: T.id, test: C.testId!, answers: [] },
+        data: { user: T.id, test: C.testId!, answers },
         ...asUser(T),
       }),
-    ).rejects.toThrow()
+    ).rejects.toBeInstanceOf(Forbidden)
+
+    const attempt = await payload.create({
+      collection: 'test-attempts',
+      data: { user: S.id, test: C.testId!, answers },
+      ...asUser(S),
+    })
+    expect(attempt.passed).toBe(true)
   })
 
   it("nobody deletes an enrolment through access, and the student's progress survives", async () => {
