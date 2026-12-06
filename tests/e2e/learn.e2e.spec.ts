@@ -123,6 +123,14 @@ test.describe('Lessons', () => {
     expect(sidebar?.height).toBe(main?.height)
   })
 
+  test('the sidebar stays in a window narrower than 1024 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await signIn(page, student.email, student.password)
+    await page.goto(`${BASE}/courses/${js.id}/lessons/${js.lessonIds[0]}`)
+    await expect(page.getByRole('complementary', { name: 'Навігація курсу' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'До курсу' })).toHaveCount(1)
+  })
+
   test('a lesson of another course is a 404', async ({ page }) => {
     await signIn(page, student.email, student.password)
     const res = await page.goto(`${BASE}/courses/${js.id}/lessons/${ux.lessonIds[0]}`)
