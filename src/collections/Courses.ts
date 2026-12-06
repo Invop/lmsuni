@@ -1,5 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
+import { guardProtectedQueries } from '@/collections/hooks/protected-queries'
+
 import {
   isAdmin,
   isSuperAdmin,
@@ -39,6 +41,7 @@ export const Courses: CollectionConfig = {
     delete: ({ req }) => ownCourses(req.user),
   },
   hooks: {
+    beforeOperation: [guardProtectedQueries],
     beforeValidate: [
       ({ data }) => {
         if (typeof data?.title === 'string') data.title = data.title.trim()

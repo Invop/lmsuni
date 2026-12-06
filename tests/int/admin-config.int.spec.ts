@@ -111,6 +111,33 @@ describe('admin configuration', () => {
     expect(payload.config.admin.avatar).toBe('default')
   })
 
+  it("the create forms show staff the lesson content and the test's correct-answer box", async () => {
+    type Access = (args: { req: PayloadRequest; id?: number; doc?: unknown }) => unknown
+    type F = { name?: string; fields?: F[]; access?: { read?: Access } }
+    const read = (fields: F[], path: string[]): Access => {
+      const field = fields.find((f) => f.name === path[0])!
+      return path.length > 1 ? read(field.fields!, path.slice(1)) : field.access!.read!
+    }
+    const lessons = payload.collections.lessons.config.fields as F[]
+    const tests = payload.collections.tests.config.fields as F[]
+    const fieldsOnCreate = [
+      read(lessons, ['content']),
+      read(lessons, ['videoUrl']),
+      read(lessons, ['videoDescription']),
+      read(tests, ['questions', 'options', 'isCorrect']),
+    ]
+    // The admin asks for field permissions with unsaved form data (no id) for a create form.
+    const unsaved = { _status: 'draft' }
+    for (const access of fieldsOnCreate) {
+      expect(await access({ req: fakeReq(T), doc: unsaved })).toBe(true)
+      expect(await access({ req: fakeReq(SA), doc: unsaved })).toBe(true)
+      expect(await access({ req: fakeReq(S), doc: unsaved })).toBe(false)
+      expect(await access({ req: fakeReq(null), doc: unsaved })).toBe(false)
+      // a read that leaves the course out (`select`) still hides another teacher's content
+      expect(await access({ req: fakeReq(T), id: 1, doc: { id: 1 } })).toBe(false)
+    }
+  })
+
   it("lists show only the teacher's own documents", async () => {
     const base = payload.collections.courses.config.admin.baseFilter!
     expect(await base(listArgs(olena))).toEqual({ owner: { equals: olena.id } })

@@ -1,5 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
 
+import { guardProtectedQueries } from '@/collections/hooks/protected-queries'
+
 import {
   canReadCourseContent,
   ownCourseOptions,
@@ -40,6 +42,7 @@ export const Lessons: CollectionConfig = {
     delete: ownCourseChildren,
   },
   hooks: {
+    beforeOperation: [guardProtectedQueries],
     beforeDelete: [
       // Останній урок опублікованого курсу видалити не можна.
       async ({ id, req, context }) => {

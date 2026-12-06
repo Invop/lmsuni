@@ -103,9 +103,23 @@ export const isEnrolled = (req: PayloadRequest, courseId: RelValue): Promise<boo
   })
 }
 
+/**
+ * Права на поле без збереженого документа (`id` немає). Так адмінка будує форму створення, а після
+ * невдалого збереження бере загальні права колекції, теж без документа. Без цього форма нового
+ * уроку чи тесту ховала б поля, які викладач мусить заповнити. Під час читання Payload передає
+ * `id` документа.
+ *
+ * Так само, без документа, Payload перевіряє фільтр і сортування запиту. Тому фільтрувати чи
+ * сортувати за цими полями викладачу забороняє окремо `guardProtectedQueries`.
+ */
+export const staffOnCreateForm = (req: PayloadRequest, id: unknown): boolean | null =>
+  id === undefined || id === null ? isStaff(req.user) : null
+
 /** Доступ до вмісту уроку: суперадмін, власник курсу або записаний студент. */
-export const canReadCourseContent: FieldAccess = async ({ req, doc }) => {
+export const canReadCourseContent: FieldAccess = async ({ id, req, doc }) => {
   if (!req.user) return false
+  const onCreateForm = staffOnCreateForm(req, id)
+  if (onCreateForm !== null) return onCreateForm
   const courseId = relId(doc?.course)
   if (!courseId) return false
   return (await managesCourse(req, courseId)) || (await isEnrolled(req, courseId))

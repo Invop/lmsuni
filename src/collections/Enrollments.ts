@@ -1,5 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
+import { guardProtectedQueries } from '@/collections/hooks/protected-queries'
+
 import {
   adminOnlyField,
   denyField,
@@ -45,6 +47,7 @@ export const Enrollments: CollectionConfig = {
     delete: ({ req }) => isSuperAdmin(req.user),
   },
   hooks: {
+    beforeOperation: [guardProtectedQueries],
     // Разом із записом зникають спроби студента на цьому курсі. `context` тут не читаємо:
     // масове видалення ділить один `req`, і прапорець каскаду з першого рядка лишився б
     // і для наступних. Всередині каскаду курсу чи акаунта спроб уже немає, запит нічого не видалить.

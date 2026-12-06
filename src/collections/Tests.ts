@@ -1,5 +1,7 @@
 import { ValidationError, type CollectionConfig, type FieldAccess } from 'payload'
 
+import { guardProtectedQueries } from '@/collections/hooks/protected-queries'
+
 import {
   managesCourse,
   ownCourseChildren,
@@ -7,14 +9,17 @@ import {
   ownCoursesBaseFilter,
   ownsCourseInData,
   publishedOrOwnCourse,
+  staffOnCreateForm,
 } from '@/access'
 
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 5
 export const DEFAULT_PASSING_SCORE = 60
 
-// Правильні відповіді не передаються на клієнт: бачать лише суперадмін і власник курсу.
-const answersVisibleToManager: FieldAccess = ({ req, doc }) => managesCourse(req, doc?.course)
+// Правильні відповіді не передаються на клієнт: бачать лише суперадмін і власник курсу
+// (і персонал у формі нового тесту, де документа ще немає).
+const answersVisibleToManager: FieldAccess = ({ id, req, doc }) =>
+  staffOnCreateForm(req, id) ?? managesCourse(req, doc?.course)
 
 type QuestionInput = { options?: { isCorrect?: boolean | null }[] | null }
 
@@ -33,6 +38,7 @@ export const Tests: CollectionConfig = {
     delete: ownCourseChildren,
   },
   hooks: {
+    beforeOperation: [guardProtectedQueries],
     beforeValidate: [
       // У кожному питанні рівно одна правильна відповідь.
       ({ data }) => {

@@ -1,5 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
+import { guardProtectedQueries } from '@/collections/hooks/protected-queries'
+
 import {
   adminOnlyField,
   denyField,
@@ -38,6 +40,7 @@ export const TestAttempts: CollectionConfig = {
     delete: ({ req }) => isSuperAdmin(req.user),
   },
   hooks: {
+    beforeOperation: [guardProtectedQueries],
     beforeChange: [
       async ({ data, operation, req }) => {
         if (operation !== 'create') return data

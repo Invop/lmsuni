@@ -1,10 +1,11 @@
-import { Forbidden, getPayload, type Payload } from 'payload'
+import { Forbidden, getPayload, type Payload, type Where } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
 import { enrollAs, createStudent, removeStudent } from '../helpers/student'
+import { createSuperAdmin, removeSuperAdmin } from '../helpers/superadmin'
 import { createCourseFor, createTeacher, removeTeacher } from '../helpers/teacher'
 
 let payload: Payload
@@ -135,5 +136,107 @@ describe('teachers do not study', () => {
         })
       ).totalDocs,
     ).toBe(1)
+  })
+})
+
+describe("another teacher's answers and lesson content stay closed to queries", () => {
+  let other: User
+
+  beforeAll(async () => {
+    other = (await createTeacher(payload, 'access-query')).user
+  })
+
+  afterAll(async () => {
+    await removeTeacher(payload, other.id)
+  })
+
+  it('cannot filter tests by the correct-answer box', async () => {
+    await expect(
+      payload.find({
+        collection: 'tests',
+        where: { 'questions.options.isCorrect': { equals: true } },
+        ...asUser(other),
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('cannot filter lessons by their content or video', async () => {
+    for (const where of <Where[]>[
+      { content: { exists: true } },
+      { videoUrl: { like: 'youtube' } },
+      { videoDescription: { exists: true } },
+    ]) {
+      await expect(
+        payload.find({ collection: 'lessons', where, ...asUser(other) }),
+      ).rejects.toThrow()
+    }
+  })
+
+  it('cannot sort lessons by their content', async () => {
+    await expect(
+      payload.find({ collection: 'lessons', sort: '-content', ...asUser(other) }),
+    ).rejects.toThrow()
+  })
+
+  it('cannot reach them through a relationship or a join', async () => {
+    const lessonContent: Where = { 'course.lessons.content': { exists: true } }
+    await expect(
+      payload.find({ collection: 'lessons', where: lessonContent, ...asUser(other) }),
+    ).rejects.toThrow()
+    await expect(
+      payload.find({
+        collection: 'courses',
+        where: { 'test.questions.options.isCorrect': { equals: true } },
+        ...asUser(other),
+      }),
+    ).rejects.toThrow()
+    await expect(
+      payload.findByID({
+        collection: 'courses',
+        id: C.id,
+        joins: { lessons: { where: { content: { exists: true } } } },
+        ...asUser(other),
+      }),
+    ).rejects.toThrow()
+    await expect(
+      payload.findByID({
+        collection: 'courses',
+        id: C.id,
+        joins: { test: { sort: 'questions.options.isCorrect' } },
+        ...asUser(other),
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('the superadmin still filters by them', async () => {
+    const sa = await createSuperAdmin(payload, 'access-query')
+    try {
+      const tests = await payload.find({
+        collection: 'tests',
+        where: {
+          course: { equals: C.id },
+          'questions.options.isCorrect': { equals: true },
+        },
+        ...asUser(sa.user),
+      })
+      expect(tests.totalDocs).toBe(1)
+      const lessons = await payload.find({
+        collection: 'lessons',
+        where: { course: { equals: C.id }, content: { exists: true } },
+        ...asUser(sa.user),
+      })
+      expect(lessons.totalDocs).toBe(1)
+    } finally {
+      await removeSuperAdmin(payload, sa.user.id)
+    }
+  })
+
+  it('the owner still reads the correct answers of their own test', async () => {
+    const res = await payload.find({
+      collection: 'tests',
+      where: { course: { equals: C.id } },
+      ...asUser(T),
+    })
+    expect(res.docs[0]?.questions[0]?.options.some((o) => o.isCorrect)).toBe(true)
   })
 })
