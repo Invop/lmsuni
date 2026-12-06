@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { getPayload } from 'payload'
+
+import config from '../../src/payload.config.js'
+import { signIn } from '../helpers/login'
+import { seededCourse } from '../helpers/student'
 
 const BASE = 'http://localhost:3000'
 
@@ -20,4 +25,21 @@ test.describe('Course page (seeded DB, guest)', () => {
       await expect(page.getByRole('heading', { name: 'Сторінку не знайдено' })).toBeVisible()
     })
   }
+})
+
+test.describe('Another teacher (seeded andrii, read-only)', () => {
+  test('cannot enrol and is sent back from a lesson without an alert', async ({ page }) => {
+    const js = await seededCourse(await getPayload({ config }), 'Основи JavaScript')
+    await signIn(page, 'andrii@lms.local', 'password123')
+    await page.goto(`${BASE}/courses/${js.id}`)
+    await expect(page.getByText('Викладачі не записуються на курси.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Записатися' })).toHaveCount(0)
+    await expect(page.getByRole('img', { name: 'Доступно після запису' })).toHaveCount(5)
+
+    await page.goto(`${BASE}/courses/${js.id}/lessons/${js.lessonIds[0]}`)
+    await expect(page).toHaveURL(new RegExp(`/courses/${js.id}$`))
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Запишіться, щоб відкрити урок' }),
+    ).toHaveCount(0)
+  })
 })

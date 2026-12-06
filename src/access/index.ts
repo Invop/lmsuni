@@ -23,6 +23,9 @@ export const adminOnly: Access = ({ req }) => isAdmin(req.user)
 
 export const loggedIn: Access = ({ req }) => Boolean(req.user)
 
+/** Лише студент (роль `user`): записується на курси й проходить тести. */
+export const studentOnly: Access = ({ req }) => req.user?.role === 'user'
+
 export const adminOnlyField: FieldAccess = ({ req }) => isAdmin(req.user)
 
 export const denyField: FieldAccess = () => false
@@ -32,15 +35,19 @@ export const denyField: FieldAccess = () => false
  * який Payload викликає для кожного документа (і для кожного рядка масиву).
  * Кешуємо проміс на час одного запиту, щоб не робити однакових запитів до БД.
  */
-const requestCache = new WeakMap<PayloadRequest, Map<string, Promise<boolean>>>()
+const requestCache = new WeakMap<PayloadRequest, Map<string, Promise<unknown>>>()
 
-const cached = (req: PayloadRequest, key: string, load: () => Promise<boolean>) => {
+export const requestCached = <T>(
+  req: PayloadRequest,
+  key: string,
+  load: () => Promise<T>,
+): Promise<T> => {
   let cache = requestCache.get(req)
   if (!cache) {
     cache = new Map()
     requestCache.set(req, cache)
   }
-  let result = cache.get(key)
+  let result = cache.get(key) as Promise<T> | undefined
   if (!result) {
     result = load()
     cache.set(key, result)
@@ -53,7 +60,7 @@ export const isCourseOwner = (req: PayloadRequest, courseId: RelValue): Promise<
   const user = req.user
   if (!id || !user || !isAdmin(user)) return Promise.resolve(false)
 
-  return cached(req, `owner:${id}:${user.id}`, async () => {
+  return requestCached(req, `owner:${id}:${user.id}`, async () => {
     const course = await req.payload
       .findByID({
         collection: 'courses',
@@ -74,7 +81,7 @@ export const isEnrolled = (req: PayloadRequest, courseId: RelValue): Promise<boo
   const user = req.user
   if (!id || !user) return Promise.resolve(false)
 
-  return cached(req, `enrolled:${id}:${user.id}`, async () => {
+  return requestCached(req, `enrolled:${id}:${user.id}`, async () => {
     const { totalDocs } = await req.payload.count({
       collection: 'enrollments',
       where: { and: [{ user: { equals: user.id } }, { course: { equals: id } }] },

@@ -12,6 +12,7 @@ let payload: Payload
 let maria: User
 let taras: User
 let olena: User
+let andrii: User
 let js: { id: number; lessonIds: number[] }
 let ux: { id: number; lessonIds: number[] }
 let draftId: number
@@ -33,6 +34,7 @@ describe('learn views (seeded lms.db)', () => {
     maria = await userByEmail('maria@lms.local')
     taras = await userByEmail('taras@lms.local')
     olena = await userByEmail('olena@lms.local')
+    andrii = await userByEmail('andrii@lms.local')
     js = await seededCourse(payload, 'Основи JavaScript')
     ux = await seededCourse(payload, 'Вступ до UX-дизайну')
     draftId = (await seededCourse(payload, 'Python для аналізу даних')).id
@@ -127,6 +129,14 @@ describe('learn views (seeded lms.db)', () => {
     expect(await getLessonView(payload, olena, String(js.id), l0)).toEqual({
       kind: 'locked',
       viewer: 'owner',
+    })
+    expect(await getLessonView(payload, andrii, String(js.id), l0)).toEqual({
+      kind: 'locked',
+      viewer: 'teacher',
+    })
+    expect(await getTestView(payload, andrii, String(js.id))).toEqual({
+      kind: 'locked',
+      viewer: 'teacher',
     })
     for (const [c, l] of [
       [String(js.id), String(ux.lessonIds[0])],

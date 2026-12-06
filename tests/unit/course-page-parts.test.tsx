@@ -108,6 +108,13 @@ describe('CourseAside', () => {
     )
   })
 
+  it('another teacher: no enrol, an explanation instead', () => {
+    render(<CourseAside {...facts} viewer="teacher" learner={null} />)
+    expect(screen.getByText('Викладачі не записуються на курси.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Записатися' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Увійдіть, щоб записатися' })).not.toBeInTheDocument()
+  })
+
   it('owner: edit link, no enrol', () => {
     render(<CourseAside {...facts} viewer="owner" learner={null} />)
     expect(screen.getByText('Це ваш курс.')).toBeInTheDocument()

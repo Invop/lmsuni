@@ -1,6 +1,6 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnlyField, denyField, isAdmin, loggedIn, relId } from '@/access'
+import { adminOnlyField, denyField, isAdmin, relId, studentOnly } from '@/access'
 import { gradeAttempt } from '@/lib/grading'
 import { isTestPassed } from '@/lib/progress'
 
@@ -15,7 +15,7 @@ export const TestAttempts: CollectionConfig = {
     defaultColumns: ['user', 'course', 'score', 'passed', 'createdAt'],
   },
   access: {
-    create: loggedIn,
+    create: studentOnly,
     read: ({ req }) => {
       if (!req.user) return false
       const own = { user: { equals: req.user.id } }

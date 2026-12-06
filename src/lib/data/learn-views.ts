@@ -25,7 +25,7 @@ export type LearnContext = {
 
 export type LearnAccess<T> =
   | { kind: 'not-found' }
-  | { kind: 'locked'; viewer: 'guest' | 'student' | 'owner' }
+  | { kind: 'locked'; viewer: 'guest' | 'student' | 'owner' | 'teacher' }
   | { kind: 'open'; view: T }
 
 export type LessonView = LearnContext & {

@@ -1,6 +1,6 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { adminOnlyField, denyField, isAdmin, loggedIn, relId } from '@/access'
+import { adminOnlyField, denyField, isAdmin, relId, studentOnly } from '@/access'
 
 /**
  * Запис студента на курс. Тут же зберігаються пройдені уроки та найкращий
@@ -15,7 +15,7 @@ export const Enrollments: CollectionConfig = {
   // Повторний запис неможливий і на рівні БД.
   indexes: [{ fields: ['user', 'course'], unique: true }],
   access: {
-    create: loggedIn,
+    create: studentOnly,
     read: ({ req }) => {
       if (!req.user) return false
       const own = { user: { equals: req.user.id } }
@@ -24,8 +24,8 @@ export const Enrollments: CollectionConfig = {
     },
     // Студент оновлює лише свій запис (позначки пройдених уроків).
     update: ({ req }) => (req.user ? { user: { equals: req.user.id } } : false),
-    delete: ({ req }) =>
-      isAdmin(req.user) ? { 'course.owner': { equals: req.user!.id } } : false,
+    // Запис видаляється лише разом із курсом (каскад працює з overrideAccess).
+    delete: () => false,
   },
   hooks: {
     beforeChange: [

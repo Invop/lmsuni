@@ -84,6 +84,12 @@ export function CourseAside({
           </EnrollPanel>
         </>
       )}
+      {viewer === 'teacher' && (
+        <>
+          <Separator />
+          <p className="text-sm text-zinc-600">Викладачі не записуються на курси.</p>
+        </>
+      )}
       {viewer === 'owner' && (
         <>
           <Separator />

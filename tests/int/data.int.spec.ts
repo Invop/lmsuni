@@ -104,10 +104,10 @@ describe('data layer (seeded lms.db)', () => {
     expect((await getCourseDetail(payload, taras, String(jsId)))?.viewer).toBe('student')
   })
 
-  it('signed-in viewers never get a draft; another teacher is just a student (R10)', async () => {
+  it('signed-in viewers never get a draft; another teacher is a teacher, not a student (R10)', async () => {
     expect(await getCourseDetail(payload, andrii, String(pythonDraftId))).toBeNull()
     expect(await getCourseDetail(payload, maria, String(pythonDraftId))).toBeNull()
-    expect((await getCourseDetail(payload, andrii, String(jsId)))?.viewer).toBe('student')
+    expect((await getCourseDetail(payload, andrii, String(jsId)))?.viewer).toBe('teacher')
   })
 
   it("a course owner's dashboard does not list her students' enrollments", async () => {

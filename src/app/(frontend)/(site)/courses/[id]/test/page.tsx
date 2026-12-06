@@ -22,7 +22,11 @@ export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
   const access = await loadTest(id)
   if (access.kind === 'not-found') notFound()
   if (access.kind === 'locked') {
-    redirect(access.viewer === 'owner' ? routes.course(id) : routes.courseLocked(id, 'test'))
+    redirect(
+      access.viewer === 'owner' || access.viewer === 'teacher'
+        ? routes.course(id)
+        : routes.courseLocked(id, 'test'),
+    )
   }
   const view = access.view
 

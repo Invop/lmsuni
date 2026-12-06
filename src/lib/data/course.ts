@@ -10,7 +10,7 @@ import {
 } from '@/lib/data/mappers'
 import type { Course, Enrollment, User } from '@/payload-types'
 
-export type CourseViewer = 'guest' | 'student' | 'enrolled' | 'owner'
+export type CourseViewer = 'guest' | 'student' | 'enrolled' | 'owner' | 'teacher'
 
 export type CourseDetail = {
   id: number
@@ -46,6 +46,8 @@ export async function loadCourseForViewer(
   if (user) {
     if (relId(course.owner) === user.id) {
       viewer = 'owner'
+    } else if (user.role === 'admin') {
+      viewer = 'teacher'
     } else {
       const { docs } = await payload.find({
         collection: 'enrollments',

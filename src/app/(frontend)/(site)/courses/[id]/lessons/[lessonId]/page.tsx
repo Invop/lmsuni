@@ -29,7 +29,11 @@ export default async function LessonPage(props: PageProps<'/courses/[id]/lessons
   const access = await loadLesson(id, lessonId)
   if (access.kind === 'not-found') notFound()
   if (access.kind === 'locked') {
-    redirect(access.viewer === 'owner' ? routes.course(id) : routes.courseLocked(id, 'lesson'))
+    redirect(
+      access.viewer === 'owner' || access.viewer === 'teacher'
+        ? routes.course(id)
+        : routes.courseLocked(id, 'lesson'),
+    )
   }
   const view = access.view
 

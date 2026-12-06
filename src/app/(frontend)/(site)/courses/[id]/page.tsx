@@ -46,7 +46,8 @@ export default async function CoursePage(props: PageProps<'/courses/[id]'>) {
     lessonTypes: course.lessons.map((lesson) => lesson.type),
     test: course.test,
   })
-  const locked = course.viewer === 'guest' || course.viewer === 'student'
+  const locked =
+    course.viewer === 'guest' || course.viewer === 'student' || course.viewer === 'teacher'
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-6 pt-8 pb-20">
