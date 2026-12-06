@@ -56,6 +56,9 @@ test.describe('Enrolment', () => {
       `/courses/${ux.id}/lessons/${ux.lessonIds[0]}`,
     )
     await expect(page.getByText('Ви записані на курс').first()).toBeVisible()
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Ви записані на курс' }),
+    ).toBeVisible()
     await expect(page.getByRole('img', { name: 'Доступно після запису' })).toHaveCount(0)
     await page.reload()
     await expect(page.getByRole('link', { name: 'Продовжити навчання' })).toBeVisible()

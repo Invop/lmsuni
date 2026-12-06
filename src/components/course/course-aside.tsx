@@ -2,7 +2,7 @@ import { ArrowRight, BookOpen, Check, Clock, ListChecks } from 'lucide-react'
 import Link from 'next/link'
 
 import { ProgressBlock } from '@/components/course-card'
-import { EnrollButton } from '@/components/course/enroll-button'
+import { EnrollPanel } from '@/components/course/enroll-panel'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -59,35 +59,29 @@ export function CourseAside({
           </div>
         </>
       )}
-      {viewer === 'student' && (
+      {(viewer === 'student' || viewer === 'enrolled') && (
         <>
           <Separator />
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-zinc-600">
-              Запишіться, щоб відкрити уроки й зберігати прогрес.
-            </p>
-            <EnrollButton courseId={courseId} />
-          </div>
-        </>
-      )}
-      {viewer === 'enrolled' && (
-        <>
-          <Separator />
-          <div className="flex flex-col gap-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <Check aria-hidden="true" className="size-4 text-primary" />
-              Ви записані на курс
-            </p>
-            {learner && <ProgressBlock progress={learner.progress} label="Ваш прогрес" />}
-            {learner && (
-              <Button asChild className="h-10 w-full">
-                <Link href={learner.continueHref}>
-                  Продовжити навчання
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            )}
-          </div>
+          {/* One slot for both states, so the panel survives the refresh after enrolling. */}
+          <EnrollPanel courseId={courseId} enrolled={viewer === 'enrolled'}>
+            <div className="flex flex-col gap-4">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Check aria-hidden="true" className="size-4 text-primary" />
+                Ви записані на курс
+              </p>
+              {learner && (
+                <>
+                  <ProgressBlock progress={learner.progress} label="Ваш прогрес" />
+                  <Button asChild className="h-10 w-full">
+                    <Link href={learner.continueHref}>
+                      Продовжити навчання
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </div>
+          </EnrollPanel>
         </>
       )}
       {viewer === 'owner' && (

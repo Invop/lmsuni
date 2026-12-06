@@ -1,8 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CourseAside } from '@/components/course/course-aside'
 import { CourseSyllabus } from '@/components/course/course-syllabus'
+import { enrollAction } from '@/lib/actions/learn'
 
 vi.mock('@/lib/actions/learn', () => ({ enrollAction: vi.fn() }))
 vi.mock('sonner')
@@ -113,6 +116,20 @@ describe('CourseAside', () => {
       '/admin/collections/courses/5',
     )
     expect(screen.queryByRole('button', { name: 'Записатися' })).toBeNull()
+  })
+
+  it('student → enrolled: the refresh that swaps the aside keeps the toast', async () => {
+    let finish: (value: { ok: true }) => void = () => {}
+    vi.mocked(enrollAction).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { rerender } = render(<CourseAside {...facts} viewer="student" learner={null} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Записатися' }))
+    // Next commits the action result and the refreshed (enrolled) tree in one transition.
+    await act(async () => {
+      rerender(<CourseAside {...facts} viewer="enrolled" learner={enrolledLearner} />)
+      finish({ ok: true })
+    })
+    expect(screen.getByRole('link', { name: 'Продовжити навчання' })).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('Ви записані на курс')
   })
 })
 

@@ -1,7 +1,7 @@
 import { ValidationError, type Payload } from 'payload'
 
-import type { ActionResult } from '@/components/forms/types'
 import type { QuizAttemptResult } from '@/components/forms/quiz-take-form'
+import type { ActionResult } from '@/components/forms/types'
 import type { QuizAnswer } from '@/lib/validation/quiz-take'
 import type { User } from '@/payload-types'
 
@@ -32,8 +32,8 @@ export async function enroll(
   user: User,
   courseId: number,
 ): Promise<ActionResult<'already-enrolled' | 'unavailable'>> {
-  if (await countOwn(payload, user, courseId)) return { ok: false, error: 'already-enrolled' }
   try {
+    if (await countOwn(payload, user, courseId)) return { ok: false, error: 'already-enrolled' }
     await payload.create({
       collection: 'enrollments',
       data: { user: user.id, course: courseId },
@@ -42,8 +42,9 @@ export async function enroll(
     })
     return { ok: true }
   } catch (error) {
-    // A racing double submit hits the unique index.
-    if (await countOwn(payload, user, courseId)) return { ok: false, error: 'already-enrolled' }
+    // A racing double submit hits the unique index. A failing recount is just unknown.
+    const enrolled = await countOwn(payload, user, courseId).catch(() => 0)
+    if (enrolled) return { ok: false, error: 'already-enrolled' }
     if (error instanceof ValidationError) return { ok: false, error: 'unavailable' }
     return { ok: false, error: 'unknown' }
   }

@@ -74,6 +74,14 @@ describe('learn writes', () => {
     expect(await enroll(payload, s, 999999)).toEqual({ ok: false, error: 'unavailable' })
   })
 
+  it('a database error while enrolling is unknown, not a rejection', async () => {
+    const broken: Payload = Object.create(payload, {
+      count: { value: () => Promise.reject(new Error('SQLITE_BUSY')) },
+    })
+    await expect(enroll(broken, outsider, js.id)).resolves.toEqual({ ok: false, error: 'unknown' })
+    expect(await enrolmentOf(outsider.id, js.id)).toBeUndefined()
+  })
+
   it('marking done is idempotent and reversible', async () => {
     const [l0] = js.lessonIds
     expect(await setLessonDone(payload, s, l0, true)).toEqual({
