@@ -7,9 +7,14 @@ import {
   ownCourseChildren,
   ownsCourseInData,
   publishedOrOwnCourse,
-  relId,
 } from '@/access'
 import { isVideoUrl } from '@/lib/video'
+
+/**
+ * Ключ порядку уроку в курсі. Поле додає Payload для `orderable` join-а `courses.lessons`
+ * (`_${collection}_${join}_order`) і сам дописує новий урок у кінець.
+ */
+export const LESSON_ORDER_FIELD = '_lessons_lessons_order'
 
 const isTextLesson = (data: { type?: string | null } | undefined) => data?.type !== 'video'
 const isVideoLesson = (data: { type?: string | null } | undefined) => data?.type === 'video'
@@ -21,10 +26,9 @@ export const Lessons: CollectionConfig = {
   labels: { singular: 'Урок', plural: 'Уроки' },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'course', 'type', 'order'],
+    defaultColumns: ['title', 'course', 'type'],
     baseFilter: ownCoursesBaseFilter('course.'),
   },
-  defaultSort: 'order',
   access: {
     create: ownsCourseInData,
     // Назви уроків опублікованого курсу видно всім (програма на сторінці курсу);
@@ -34,24 +38,6 @@ export const Lessons: CollectionConfig = {
     delete: ownCourseChildren,
   },
   hooks: {
-    beforeChange: [
-      // Новий урок без порядку додається в кінець списку.
-      async ({ data, operation, req }) => {
-        if (operation !== 'create' || typeof data.order === 'number') return data
-        const last = await req.payload.find({
-          collection: 'lessons',
-          where: { course: { equals: relId(data.course) } },
-          sort: '-order',
-          limit: 1,
-          depth: 0,
-          select: { order: true },
-          overrideAccess: true,
-          req,
-        })
-        data.order = (last.docs[0]?.order ?? -1) + 1
-        return data
-      },
-    ],
     beforeDelete: [
       // Останній урок опублікованого курсу видалити не можна.
       async ({ id, req, context }) => {
@@ -148,18 +134,6 @@ export const Lessons: CollectionConfig = {
       type: 'textarea',
       access: contentAccess,
       admin: { condition: (data) => isVideoLesson(data) },
-    },
-    {
-      name: 'order',
-      label: 'Порядок',
-      type: 'number',
-      index: true,
-      min: 0,
-      admin: {
-        position: 'sidebar',
-        step: 1,
-        description: 'Менше значення — вище в списку. Порожнє — у кінець.',
-      },
     },
   ],
 }

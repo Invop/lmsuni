@@ -195,6 +195,7 @@ export interface Course {
  */
 export interface Lesson {
   id: number;
+  _lessons_lessons_order?: string | null;
   course: number | Course;
   title: string;
   type: 'text' | 'video';
@@ -218,10 +219,6 @@ export interface Lesson {
    */
   videoUrl?: string | null;
   videoDescription?: string | null;
-  /**
-   * Менше значення — вище в списку. Порожнє — у кінець.
-   */
-  order?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -440,13 +437,13 @@ export interface CoursesSelect<T extends boolean = true> {
  * via the `definition` "lessons_select".
  */
 export interface LessonsSelect<T extends boolean = true> {
+  _lessons_lessons_order?: T;
   course?: T;
   title?: T;
   type?: T;
   content?: T;
   videoUrl?: T;
   videoDescription?: T;
-  order?: T;
   updatedAt?: T;
   createdAt?: T;
 }

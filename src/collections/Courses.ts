@@ -134,13 +134,17 @@ export const Courses: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      // Порядок задає перетягування в адмінці: Payload зберігає ключ порядку в уроці
+      // (`LESSON_ORDER_FIELD`) і за ним сортує цей join. Ліміт із запасом: при 0 адмінка
+      // показує лише 10 рядків, а перетягнути урок на іншу сторінку таблиці не можна.
       name: 'lessons',
       label: 'Уроки',
       type: 'join',
       collection: 'lessons',
       on: 'course',
-      defaultSort: 'order',
-      defaultLimit: 0,
+      orderable: true,
+      defaultLimit: 100,
+      admin: { defaultColumns: ['title', 'type'] },
     },
     {
       // Тест щонайбільше один: tests.course унікальне.

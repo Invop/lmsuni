@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { LESSON_ORDER_FIELD } from '@/collections/Lessons'
 import type { User } from '@/payload-types'
 
 export const STUDENT_PASSWORD = 'password123'
@@ -52,7 +53,7 @@ export async function seededCourse(
   const lessons = await payload.find({
     collection: 'lessons',
     where: { course: { equals: docs[0].id } },
-    sort: 'order',
+    sort: LESSON_ORDER_FIELD,
     limit: 0,
     depth: 0,
     overrideAccess: true,
