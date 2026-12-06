@@ -1,20 +1,26 @@
-import { BookOpen, Clock, ListChecks } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Clock, ListChecks } from 'lucide-react'
 import Link from 'next/link'
 
+import { ProgressBlock } from '@/components/course-card'
+import { EnrollButton } from '@/components/course/enroll-button'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import type { CourseViewer } from '@/lib/data/course'
+import type { CourseDetail, CourseViewer } from '@/lib/data/course'
 import { routes } from '@/lib/routes'
 
 export function CourseAside({
+  courseId,
   lessonsLine,
   testLine,
   viewer,
+  learner,
 }: {
+  courseId: number
   lessonsLine: string
   testLine: string | null
   viewer: CourseViewer
+  learner: CourseDetail['learner']
 }) {
   return (
     <Card className="gap-5 rounded-xl p-6 shadow-sm">
@@ -50,6 +56,48 @@ export function CourseAside({
                 Зареєструватися
               </Link>
             </p>
+          </div>
+        </>
+      )}
+      {viewer === 'student' && (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-zinc-600">
+              Запишіться, щоб відкрити уроки й зберігати прогрес.
+            </p>
+            <EnrollButton courseId={courseId} />
+          </div>
+        </>
+      )}
+      {viewer === 'enrolled' && (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Check aria-hidden="true" className="size-4 text-primary" />
+              Ви записані на курс
+            </p>
+            {learner && <ProgressBlock progress={learner.progress} label="Ваш прогрес" />}
+            {learner && (
+              <Button asChild className="h-10 w-full">
+                <Link href={learner.continueHref}>
+                  Продовжити навчання
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+      {viewer === 'owner' && (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-zinc-600">Це ваш курс.</p>
+            <Button asChild className="h-10 w-full">
+              <Link href={routes.courseEditor(courseId)}>Редагувати курс</Link>
+            </Button>
           </div>
         </>
       )}

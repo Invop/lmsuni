@@ -31,3 +31,15 @@ export async function login({
   const dashboardArtifact = page.locator('span[title="Dashboard"]')
   await expect(dashboardArtifact).toBeVisible()
 }
+
+/**
+ * Signs a user in through the public `/login` page and waits for the dashboard.
+ */
+export async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await page.goto('http://localhost:3000/login')
+  await waitForHydration(page)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Пароль').fill(password)
+  await page.getByRole('button', { name: 'Увійти' }).click()
+  await page.waitForURL(/\/dashboard$/)
+}

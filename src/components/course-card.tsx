@@ -36,14 +36,20 @@ function CardHead({ title, description, teacherName }: Omit<CardBase, 'href' | '
   )
 }
 
-function ProgressBlock({ progress }: { progress: number }) {
+export function ProgressBlock({
+  progress,
+  label = 'Прогрес',
+}: {
+  progress: number
+  label?: string
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex justify-between text-[13px] leading-5">
-        <span className="text-muted-foreground">Прогрес</span>
+        <span className="text-muted-foreground">{label}</span>
         <span className="font-semibold">{formatPercent(progress)}</span>
       </div>
-      <Progress value={progress} aria-label="Прогрес" className="h-2 bg-primary/15" />
+      <Progress value={progress} aria-label={label} className="h-2 bg-primary/15" />
     </div>
   )
 }
