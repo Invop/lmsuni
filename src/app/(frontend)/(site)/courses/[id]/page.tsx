@@ -109,6 +109,7 @@ export default async function CoursePage(props: PageProps<'/courses/[id]'>) {
             lessonsLine={lessonsLine}
             testLine={testLine}
             viewer={course.viewer}
+            asSuperAdmin={course.asSuperAdmin}
             learner={course.learner}
           />
         </aside>

@@ -1,6 +1,7 @@
 import { GraduationCap } from 'lucide-react'
 import Link from 'next/link'
 
+import { isStaff } from '@/access'
 import { Button } from '@/components/ui/button'
 import { routes } from '@/lib/routes'
 import type { User } from '@/payload-types'
@@ -26,7 +27,7 @@ export function SiteHeader({ user }: { user: Pick<User, 'name' | 'email' | 'role
         <div className="ml-auto flex items-center gap-3">
           {user ? (
             <>
-              {user.role === 'admin' && <CreateCourseButton />}
+              {isStaff(user) && <CreateCourseButton />}
               <UserMenu name={user.name} email={user.email} />
             </>
           ) : (

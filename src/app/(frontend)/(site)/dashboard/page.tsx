@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
+import { isStaff } from '@/access'
 import { StudentDashboard } from '@/components/student-dashboard'
 import { getStudentCourses } from '@/lib/data/dashboard'
 import { getPayloadClient } from '@/lib/data/payload'
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: 'Мої курси' }
 export default async function DashboardPage() {
   const user = await getCurrentUser()
   if (!user) redirect(routes.login)
-  if (user.role === 'admin') redirect(routes.teacherHome)
+  if (isStaff(user)) redirect(routes.teacherHome)
 
   const payload = await getPayloadClient()
   return <StudentDashboard cards={await getStudentCourses(payload, user)} />

@@ -44,7 +44,11 @@ export type LessonView = LearnContext & {
   nextHref: string | null
 }
 
-export type TestView = LearnContext & { questions: QuizTakeQuestion[]; passingScore: number }
+export type TestView = LearnContext & {
+  questions: QuizTakeQuestion[]
+  passingScore: number
+  asSuperAdmin: boolean
+}
 
 /** Власник бачить уроки й тест лише для перегляду: без прогресу, позначок і результатів. */
 const contextOf = (course: Course, enrollment: Enrollment | null): LearnContext => {
@@ -124,7 +128,7 @@ export async function getTestView(
 ): Promise<LearnAccess<TestView>> {
   const loaded = await loadCourseForViewer(payload, user, courseId)
   if (!loaded) return { kind: 'not-found' }
-  const { course, viewer, enrollment } = loaded
+  const { course, viewer, enrollment, asSuperAdmin } = loaded
 
   const test = testOf(course)
   if (!test) return { kind: 'not-found' }
@@ -138,6 +142,7 @@ export async function getTestView(
       ...contextOf(course, viewer === 'owner' ? null : enrollment),
       questions: toQuizQuestions(test),
       passingScore: test.passingScore,
+      asSuperAdmin,
     },
   }
 }

@@ -125,6 +125,16 @@ describe('CourseAside', () => {
     expect(screen.queryByRole('button', { name: 'Записатися' })).toBeNull()
   })
 
+  it('the superadmin is told whose view this is and can still edit', () => {
+    render(<CourseAside {...facts} viewer="owner" asSuperAdmin learner={null} />)
+    expect(screen.getByText('Ви переглядаєте курс як суперадмін.')).toBeInTheDocument()
+    expect(screen.queryByText('Це ваш курс.')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Редагувати курс' })).toHaveAttribute(
+      'href',
+      '/admin/collections/courses/5',
+    )
+  })
+
   it('student → enrolled: the refresh that swaps the aside keeps the toast', async () => {
     let finish: (value: { ok: true }) => void = () => {}
     vi.mocked(enrollAction).mockReturnValue(new Promise((resolve) => (finish = resolve)))

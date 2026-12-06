@@ -14,12 +14,14 @@ export function CourseAside({
   lessonsLine,
   testLine,
   viewer,
+  asSuperAdmin = false,
   learner,
 }: {
   courseId: number
   lessonsLine: string
   testLine: string | null
   viewer: CourseViewer
+  asSuperAdmin?: boolean
   learner: CourseDetail['learner']
 }) {
   return (
@@ -94,7 +96,9 @@ export function CourseAside({
         <>
           <Separator />
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-zinc-600">Це ваш курс.</p>
+            <p className="text-sm text-zinc-600">
+              {asSuperAdmin ? 'Ви переглядаєте курс як суперадмін.' : 'Це ваш курс.'}
+            </p>
             <Button asChild className="h-10 w-full">
               <Link href={routes.courseEditor(courseId)}>Редагувати курс</Link>
             </Button>

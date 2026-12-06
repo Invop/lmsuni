@@ -4,6 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config.js'
 import { signIn, signInTeacher } from '../helpers/login'
 import { createStudent, enrollAs, removeStudent, seededCourse } from '../helpers/student'
+import { createCourseFor, createTeacher, removeTeacher } from '../helpers/teacher'
 import { waitForHydration } from './hydration'
 
 const BASE = 'http://localhost:3000'
@@ -301,5 +302,42 @@ test.describe('Owner preview', () => {
     await expect(
       page.getByText('Це перегляд тесту. Викладач не проходить власний тест.'),
     ).toBeVisible()
+  })
+})
+
+test.describe('Superadmin preview', () => {
+  let payload: Payload
+  let teacher: Awaited<ReturnType<typeof createTeacher>>
+  let draft: Awaited<ReturnType<typeof createCourseFor>>
+
+  test.beforeAll(async () => {
+    payload = await getPayload({ config })
+    teacher = await createTeacher(payload, 'sa-preview')
+    draft = await createCourseFor(payload, teacher.user.id, {
+      title: 'Чернетка для суперадміна',
+      lessons: ['Перший урок'],
+      test: true,
+    })
+  })
+
+  test.afterAll(async () => {
+    await removeTeacher(payload, teacher.user.id)
+  })
+
+  test("the superadmin previews another teacher's draft, its lesson and test", async ({ page }) => {
+    await signInTeacher(page, 'admin@lms.local', 'password123')
+    await page.goto(`${BASE}/courses/${draft.id}`)
+    await expect(page.getByText('Ви переглядаєте курс як суперадмін.')).toBeVisible()
+    await expect(page.getByText('Тестовий Викладач').first()).toBeVisible()
+
+    await page.goto(`${BASE}/courses/${draft.id}/lessons/${draft.lessonIds[0]}`)
+    await expect(page).toHaveURL(new RegExp(`/courses/${draft.id}/lessons/${draft.lessonIds[0]}$`))
+    await expect(
+      page.getByText('Це перегляд уроку. Позначки й прогрес бачать лише студенти.'),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Позначити пройденим' })).toHaveCount(0)
+
+    await page.goto(`${BASE}/courses/${draft.id}/test`)
+    await expect(page.getByText('Це перегляд тесту. Суперадмін не проходить тести.')).toBeVisible()
   })
 })

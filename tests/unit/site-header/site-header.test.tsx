@@ -33,6 +33,18 @@ describe('SiteHeader', () => {
     expect(screen.queryByRole('link', { name: 'Створити курс' })).not.toBeInTheDocument()
   })
 
+  it('superadmin header has «Створити курс»', () => {
+    render(
+      <SiteHeader
+        user={{ name: 'Адміністратор платформи', email: 'admin@lms.local', role: 'superadmin' }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Створити курс' })).toHaveAttribute(
+      'href',
+      '/admin/collections/courses/create',
+    )
+  })
+
   it('teacher header has «Створити курс»', () => {
     render(<SiteHeader user={{ name: 'Іван Петренко', email: 'ivan@lms.local', role: 'admin' }} />)
     expect(screen.getByRole('link', { name: 'Створити курс' })).toHaveAttribute(

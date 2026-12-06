@@ -40,7 +40,11 @@ export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
         <>
           <OwnerPreviewNote
             courseId={view.course.id}
-            text="Це перегляд тесту. Викладач не проходить власний тест."
+            text={
+              view.asSuperAdmin
+                ? 'Це перегляд тесту. Суперадмін не проходить тести.'
+                : 'Це перегляд тесту. Викладач не проходить власний тест.'
+            }
           />
           <TestPreview questions={view.questions} />
         </>

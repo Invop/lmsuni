@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { relId } from '@/access'
+import { isSuperAdmin, relId } from '@/access'
 import {
   completedIdsOf,
   continueHrefOf,
@@ -20,6 +20,8 @@ export type CourseDetail = {
   lessons: { id: number; title: string; type: 'text' | 'video' }[]
   test: { questionCount: number; passingScore: number } | null
   viewer: CourseViewer
+  /** Власник платформи дивиться курс як власник; текст у блоці збоку інший. */
+  asSuperAdmin: boolean
   learner: { progress: number; completedLessonIds: number[]; continueHref: string } | null
 }
 
@@ -28,7 +30,12 @@ export async function loadCourseForViewer(
   payload: Payload,
   user: User | null,
   id: string,
-): Promise<{ course: Course; viewer: CourseViewer; enrollment: Enrollment | null } | null> {
+): Promise<{
+  course: Course
+  viewer: CourseViewer
+  enrollment: Enrollment | null
+  asSuperAdmin: boolean
+} | null> {
   if (!/^\d+$/.test(id)) return null
 
   const course = await payload.findByID({
@@ -45,9 +52,13 @@ export async function loadCourseForViewer(
 
   let viewer: CourseViewer = 'guest'
   let enrollment: Enrollment | null = null
+  let asSuperAdmin = false
   if (user) {
     if (relId(course.owner) === user.id) {
       viewer = 'owner'
+    } else if (isSuperAdmin(user)) {
+      viewer = 'owner'
+      asSuperAdmin = true
     } else if (user.role === 'admin') {
       viewer = 'teacher'
     } else {
@@ -63,7 +74,7 @@ export async function loadCourseForViewer(
       viewer = enrollment ? 'enrolled' : 'student'
     }
   }
-  return { course, viewer, enrollment }
+  return { course, viewer, enrollment, asSuperAdmin }
 }
 
 export async function getCourseDetail(
@@ -73,7 +84,7 @@ export async function getCourseDetail(
 ): Promise<CourseDetail | null> {
   const loaded = await loadCourseForViewer(payload, user, id)
   if (!loaded) return null
-  const { course, viewer, enrollment } = loaded
+  const { course, viewer, enrollment, asSuperAdmin } = loaded
 
   const test = testOf(course)
   let learner: CourseDetail['learner'] = null
@@ -96,6 +107,7 @@ export async function getCourseDetail(
     ),
     test: test ? { questionCount: test.questions.length, passingScore: test.passingScore } : null,
     viewer,
+    asSuperAdmin,
     learner,
   }
 }
