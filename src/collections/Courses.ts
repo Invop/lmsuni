@@ -33,7 +33,7 @@ export const Courses: CollectionConfig = {
   },
   access: {
     create: staffOnly,
-    // Опубліковані курси бачать усі; чернетки — лише власник.
+    // Опубліковані курси бачать усі; чернетки — лише власник і суперадмін.
     read: publishedOrOwnCourse(''),
     update: ({ req }) => ownCourses(req.user),
     delete: ({ req }) => ownCourses(req.user),

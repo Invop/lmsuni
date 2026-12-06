@@ -121,11 +121,23 @@ export const TestAttempts: CollectionConfig = {
         return doc
       },
     ],
-    afterDelete: [
-      // Запис на курс видаляється разом зі спробами: перераховувати нічого.
-      async ({ doc, req, context }) => {
-        if (context.cascadeDelete) return
-        await recomputeBestTestScore(req, Number(relId(doc.user)), Number(relId(doc.course)))
+    afterOperation: [
+      // Масове видалення виконує рядки одночасно, тож «кращий результат» перераховуємо один раз
+      // для кожної пари студент + курс, коли всі рядки вже видалено.
+      async ({ operation, req, result }) => {
+        if (operation !== 'delete' && operation !== 'deleteByID') return
+        // Запис на курс видаляється разом зі спробами: перераховувати нічого.
+        // Вкладені виклики Local API зливають `context` у спільний `req.context`, тож прапорець лишається до кінця запиту.
+        if (req.context.cascadeDelete) return
+        const deleted = operation === 'delete' ? result.docs : [result]
+        const pairs = new Map<string, [number, number]>()
+        for (const doc of deleted) {
+          const pair: [number, number] = [Number(relId(doc.user)), Number(relId(doc.course))]
+          pairs.set(pair.join(':'), pair)
+        }
+        for (const [userId, courseId] of pairs.values()) {
+          await recomputeBestTestScore(req, userId, courseId)
+        }
       },
     ],
   },

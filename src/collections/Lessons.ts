@@ -34,7 +34,7 @@ export const Lessons: CollectionConfig = {
   access: {
     create: ownsCourseInData,
     // Назви уроків опублікованого курсу видно всім (програма на сторінці курсу);
-    // сам вміст закритий доступом до полів (лише записані та власник).
+    // сам вміст закритий доступом до полів (лише записані, власник і суперадмін).
     read: publishedOrOwnCourse('course.'),
     update: ownCourseChildren,
     delete: ownCourseChildren,
@@ -43,6 +43,7 @@ export const Lessons: CollectionConfig = {
     beforeDelete: [
       // Останній урок опублікованого курсу видалити не можна.
       async ({ id, req, context }) => {
+        // Вкладені виклики Local API зливають `context` у спільний `req.context`, тож прапорець лишається до кінця запиту.
         if (context.cascadeDelete) return
         const lesson = await req.payload.findByID({
           collection: 'lessons',

@@ -219,6 +219,29 @@ describe('the superadmin role', () => {
 })
 
 describe('sessions, first user, seed, admin', () => {
+  it('only the superadmin unlocks an account', async () => {
+    // The generated type demands a password; unlock reads the email only.
+    const unlockData = { email: S2email } as { email: string; password: string }
+    for (const user of [T, S]) {
+      await expect(
+        payload.unlock({
+          collection: 'users',
+          data: unlockData,
+          overrideAccess: false,
+          req: { user },
+        }),
+      ).rejects.toBeInstanceOf(Forbidden)
+    }
+    await expect(
+      payload.unlock({
+        collection: 'users',
+        data: unlockData,
+        overrideAccess: false,
+        req: { user: SA },
+      }),
+    ).resolves.toBe(true)
+  })
+
   it('a password reset by the superadmin ends the old session', async () => {
     const { token } = await payload.login({
       collection: 'users',
@@ -236,6 +259,8 @@ describe('sessions, first user, seed, admin', () => {
   })
 
   it('the first user of an empty database becomes the superadmin', async () => {
+    // Справжній ланцюг (доступ до поля прибирає роль гостя → типове 'user' → `firstUserIsSuperAdmin` ставить
+    // 'superadmin' → валідація select проходить через siblingData) не виконати на спільній базі, тож заглушка.
     const req = (totalDocs: number) =>
       ({ payload: { count: async () => ({ totalDocs }) } }) as unknown as PayloadRequest
     expect(

@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 /**
- * Перераховує «Кращий результат тесту» запису після видалення спроби: найвищий
+ * Перераховує «Кращий результат тесту» запису після видалення спроб (хук `afterOperation` колекції `test-attempts`): найвищий
  * `score` серед решти спроб, а коли їх не лишилось, `null`. Без запису нічого не робить.
  */
 export const recomputeBestTestScore = async (

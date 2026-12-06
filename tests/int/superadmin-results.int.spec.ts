@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { relId } from '@/access'
 import config from '@/payload.config'
-import type { Course, User } from '@/payload-types'
+import type { User } from '@/payload-types'
 
 import { createStudent, enrollAs, removeStudent } from '../helpers/student'
 import { createSuperAdmin, removeSuperAdmin } from '../helpers/superadmin'
@@ -45,6 +45,51 @@ const submit = async (user: User, course: Made, correct: boolean) => {
     data: { user: user.id, test: course.testId!, answers },
     ...asUser(user),
   })
+}
+
+/** `right` of two questions answered correctly, the rest wrongly: 100, 50 or 0 %. */
+const submitTwoQuestions = async (user: User, course: Made, right: number) => {
+  const test = await payload.findByID({
+    collection: 'tests',
+    id: course.testId!,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const answers = (test.questions ?? []).map((q, index) => ({
+    questionId: q.id!,
+    optionId: q.options!.find((o) => Boolean(o.isCorrect) === index < right)!.id!,
+  }))
+  return payload.create({
+    collection: 'test-attempts',
+    data: { user: user.id, test: course.testId!, answers },
+    ...asUser(user),
+  })
+}
+
+/** A published course whose test has two questions. */
+const twoQuestionCourse = async (title: string): Promise<Made> => {
+  const course = await createCourseFor(payload, T.id, {
+    title,
+    lessons: ['Урок 1'],
+    publish: true,
+  })
+  const question = (text: string) => ({
+    text,
+    options: [
+      { text: 'Так', isCorrect: true },
+      { text: 'Ні', isCorrect: false },
+    ],
+  })
+  const test = await payload.create({
+    collection: 'tests',
+    data: {
+      course: course.id,
+      passingScore: 60,
+      questions: [question('Перше?'), question('Друге?')],
+    },
+    overrideAccess: true,
+  })
+  return { ...course, testId: test.id }
 }
 
 const enrolmentOf = async (user: User, course: Made) =>
@@ -127,6 +172,33 @@ describe('the superadmin and results', () => {
     expect((await enrolmentOf(s, C1)).bestTestScore).toBe(0)
     await payload.delete({ collection: 'test-attempts', id: bad2.id, ...asUser(SA) })
     expect((await enrolmentOf(s, C1)).bestTestScore ?? null).toBeNull()
+  })
+
+  it('a bulk delete of several attempts leaves the best of the rest', async () => {
+    const course = await twoQuestionCourse('Результати 3')
+    const s = await newStudent('bulk-attempts', course)
+    const full = await submitTwoQuestions(s, course, 2)
+    const half = await submitTwoQuestions(s, course, 1)
+    await submitTwoQuestions(s, course, 0)
+    expect((await enrolmentOf(s, course)).bestTestScore).toBe(100)
+    await payload.delete({
+      collection: 'test-attempts',
+      where: { id: { in: [full.id, half.id] } },
+      ...asUser(SA),
+    })
+    expect((await enrolmentOf(s, course)).bestTestScore).toBe(0)
+    expect(await attemptsIn(s, course)).toBe(1)
+  })
+
+  it("deleting the course's test clears the best score", async () => {
+    const course = await twoQuestionCourse('Результати 4')
+    const s = await newStudent('test-delete', course)
+    await submitTwoQuestions(s, course, 2)
+    await submitTwoQuestions(s, course, 1)
+    expect((await enrolmentOf(s, course)).bestTestScore).toBe(100)
+    await payload.delete({ collection: 'tests', id: course.testId!, ...asUser(T) })
+    expect(await attemptsIn(s, course)).toBe(0)
+    expect((await enrolmentOf(s, course)).bestTestScore ?? null).toBeNull()
   })
 
   it("deleting an enrolment removes that course's attempts only", async () => {

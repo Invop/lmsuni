@@ -14,7 +14,7 @@ export const MAX_OPTIONS = 5
 export const DEFAULT_PASSING_SCORE = 60
 
 // Правильні відповіді не передаються на клієнт: бачать лише суперадмін і власник курсу.
-const answersVisibleToOwner: FieldAccess = ({ req, doc }) => managesCourse(req, doc?.course)
+const answersVisibleToManager: FieldAccess = ({ req, doc }) => managesCourse(req, doc?.course)
 
 type QuestionInput = { options?: { isCorrect?: boolean | null }[] | null }
 
@@ -49,6 +49,7 @@ export const Tests: CollectionConfig = {
     ],
     beforeDelete: [
       async ({ id, req, context }) => {
+        // Вкладені виклики Local API зливають `context` у спільний `req.context`, тож прапорець лишається до кінця запиту.
         if (context.cascadeDelete) return
         await req.payload.delete({
           collection: 'test-attempts',
@@ -115,7 +116,7 @@ export const Tests: CollectionConfig = {
               label: 'Правильна відповідь',
               type: 'checkbox',
               defaultValue: false,
-              access: { read: answersVisibleToOwner },
+              access: { read: answersVisibleToManager },
             },
           ],
         },

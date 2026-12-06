@@ -72,6 +72,15 @@ export const teacherKeepsCourses: CollectionBeforeChangeHook = async ({
  */
 export const deleteAccountCascade: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (await ownsCourses(req, id)) throw new APIError(OWNS_COURSES, 400, undefined, true)
+  // Не покладаємось на ON DELETE SET NULL у базі: файли лишаються, але без власника.
+  await req.payload.update({
+    collection: 'media',
+    where: { owner: { equals: id } },
+    data: { owner: null },
+    overrideAccess: true,
+    req,
+  })
+  // Вкладені виклики Local API зливають `context` у спільний `req.context`, тож прапорець лишається до кінця запиту.
   const context = { cascadeDelete: true }
   for (const collection of ['test-attempts', 'enrollments'] as const) {
     await req.payload.delete({
@@ -87,7 +96,7 @@ export const deleteAccountCascade: CollectionBeforeDeleteHook = async ({ id, req
 /**
  * Ролі: `user` — студент, `admin` — викладач, `superadmin` — власник платформи.
  * Реєстрація завжди створює `user`; роль студент ↔ викладач змінює суперадмін,
- * а `superadmin` дає лише seed (і перший користувач порожньої бази).
+ * а `superadmin` отримують лише акаунт із seed-а й перший користувач порожньої бази.
  */
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -135,6 +144,8 @@ export const Users: CollectionConfig = {
       if (isSuperAdmin(req.user)) return true
       return { id: { equals: req.user.id } }
     },
+    // Знімає блокування входу лише суперадмін: інакше будь-хто зі входом міг би скинути чужий лічильник спроб.
+    unlock: ({ req }) => isSuperAdmin(req.user),
     // Видаляє лише суперадмін і ніколи суперадміна; записи й спроби прибирає каскад.
     delete: ({ req }) => (isSuperAdmin(req.user) ? { role: { not_equals: 'superadmin' } } : false),
   },
