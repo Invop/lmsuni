@@ -54,6 +54,10 @@ test.describe('Lesson order in the admin', () => {
     await page.reload()
     await expect(rows).toHaveText([/Третій/, /Перший/, /Другий/])
 
+    // The flat lessons list (only this teacher's lessons) follows the drag order too.
+    await page.goto(`${BASE}/admin/collections/lessons`)
+    await expect(page.locator('table tbody tr')).toHaveText([/Третій/, /Перший/, /Другий/])
+
     // The admin session cookie would bounce /login, so the site check gets its own context.
     const site = await browser.newContext()
     const sitePage = await site.newPage()

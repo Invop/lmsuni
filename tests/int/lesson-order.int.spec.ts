@@ -20,6 +20,11 @@ let C: { id: number; lessonIds: number[]; testId: number | null }
 const titles = async () =>
   (await getCourseDetail(payload, S, String(C.id)))!.lessons.map((l) => l.title)
 
+const key = (id: number) =>
+  payload
+    .findByID({ collection: 'lessons', id, depth: 0, overrideAccess: true })
+    .then((l) => l[LESSON_ORDER_FIELD] as string)
+
 beforeAll(async () => {
   payload = await getPayload({ config })
   T = (await createTeacher(payload, 'order')).user
@@ -51,10 +56,6 @@ describe('lesson order follows the orderable join', () => {
 
   it('a moved lesson moves everywhere on the site', async () => {
     const [a, b, c] = C.lessonIds
-    const key = (id: number) =>
-      payload
-        .findByID({ collection: 'lessons', id, depth: 0, overrideAccess: true })
-        .then((l) => l[LESSON_ORDER_FIELD] as string)
     // what a drag between А and Б does: a key strictly between their keys (fractional indexing: `${keyA}V`)
     await payload.update({
       collection: 'lessons',
@@ -73,6 +74,35 @@ describe('lesson order follows the orderable join', () => {
     expect((await getCourseDetail(payload, S, String(C.id)))!.learner!.continueHref).toBe(
       `/courses/${C.id}/lessons/${c}`,
     )
+  })
+
+  it('a lessons read without a sort follows the drag order', async () => {
+    // after the move above; read like the admin's lessons list: the teacher's access, no sort
+    const { docs } = await payload.find({
+      collection: 'lessons',
+      where: { course: { equals: C.id } },
+      depth: 0,
+      overrideAccess: false,
+      user: T,
+    })
+    expect(docs.map((l) => l.title)).toEqual(['А', 'В', 'Б', 'Г'])
+  })
+})
+
+describe('a teacher adds a lesson in the admin', () => {
+  it('to their own draft course, at the end', async () => {
+    const draft = await createCourseFor(payload, T.id, {
+      title: 'Чернетка для нового уроку',
+      lessons: ['Перший'],
+    })
+    const created = await payload.create({
+      collection: 'lessons',
+      data: { course: draft.id, title: 'Другий', type: 'text', content: paragraph('Другий') },
+      overrideAccess: false,
+      user: T,
+    })
+    const [last, added] = [await key(draft.lessonIds[0]), await key(created.id)]
+    expect(added > last, `new key ${added} sorts after ${last}`).toBe(true)
   })
 })
 

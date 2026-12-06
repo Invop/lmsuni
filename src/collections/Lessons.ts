@@ -29,6 +29,8 @@ export const Lessons: CollectionConfig = {
     defaultColumns: ['title', 'course', 'type'],
     baseFilter: ownCoursesBaseFilter('course.'),
   },
+  // Без явного sort (список уроків в адмінці, інші читання) — порядок перетягування.
+  defaultSort: LESSON_ORDER_FIELD,
   access: {
     create: ownsCourseInData,
     // Назви уроків опублікованого курсу видно всім (програма на сторінці курсу);
