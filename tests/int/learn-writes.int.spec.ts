@@ -59,8 +59,17 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (s) await removeStudent(payload, s.id)
-  if (outsider) await removeStudent(payload, outsider.id)
+  // Remove each throwaway student on its own, so one failure does not leak the other.
+  const errors: unknown[] = []
+  for (const user of [s, outsider]) {
+    if (!user) continue
+    try {
+      await removeStudent(payload, user.id)
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length) throw new AggregateError(errors, 'Could not remove throwaway students')
 })
 
 describe('learn writes', () => {

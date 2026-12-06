@@ -129,6 +129,43 @@ test.describe('Lessons', () => {
   })
 })
 
+test.describe('Without JavaScript', () => {
+  let payload: Payload
+  let student: Awaited<ReturnType<typeof createStudent>>
+  let ux: Awaited<ReturnType<typeof seededCourse>>
+
+  test.beforeAll(async () => {
+    payload = await getPayload({ config })
+    student = await createStudent(payload, 'nojs')
+    ux = await seededCourse(payload, 'Вступ до UX-дизайну')
+  })
+
+  test.afterAll(async () => {
+    await removeStudent(payload, student.user.id)
+  })
+
+  test('enrol and mark a lesson done with plain form posts', async ({ browser }) => {
+    const signedIn = await browser.newContext()
+    await signIn(await signedIn.newPage(), student.email, student.password)
+    const storageState = await signedIn.storageState()
+    await signedIn.close()
+
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState })
+    const page = await context.newPage()
+    await page.goto(`${BASE}/courses/${ux.id}`)
+    await expect(page.getByRole('link', { name: 'Продовжити навчання' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Записатися' }).click()
+    await expect(page.getByRole('link', { name: 'Продовжити навчання' })).toBeVisible()
+
+    await page.goto(`${BASE}/courses/${ux.id}/lessons/${ux.lessonIds[0]}`)
+    const toggle = page.getByRole('button', { name: 'Позначити пройденим' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await context.close()
+  })
+})
+
 test.describe('Test', () => {
   let payload: Payload
   let student: Awaited<ReturnType<typeof createStudent>>
