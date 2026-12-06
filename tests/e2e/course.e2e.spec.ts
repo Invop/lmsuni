@@ -23,6 +23,11 @@ test.describe('Course page (seeded DB, guest)', () => {
       const res = await page.goto(`${BASE}/courses/${id}`)
       expect(res?.status()).toBe(404)
       await expect(page.getByRole('heading', { name: 'Сторінку не знайдено' })).toBeVisible()
+      await expect(page).toHaveTitle('Сторінку не знайдено · LMS')
+      await expect(page.getByRole('link', { name: 'До каталогу' })).toHaveAttribute(
+        'href',
+        '/courses',
+      )
     })
   }
 })

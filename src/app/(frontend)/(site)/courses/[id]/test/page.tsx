@@ -7,6 +7,7 @@ import { OwnerPreviewNote } from '@/components/learn/owner-preview-note'
 import { TestIntro } from '@/components/learn/test-intro'
 import { TestPageForm } from '@/components/learn/test-page-form'
 import { TestPreview } from '@/components/learn/test-preview'
+import { NOT_FOUND_TITLE } from '@/components/not-found-main'
 import { getTestView } from '@/lib/data/learn-views'
 import { getPayloadClient } from '@/lib/data/payload'
 import { getCurrentUser } from '@/lib/data/session'
@@ -17,7 +18,10 @@ const loadTest = cache(async (courseId: string) => {
   return getTestView(payload, user, courseId)
 })
 
-export const metadata: Metadata = { title: 'Підсумковий тест' }
+export async function generateMetadata(props: PageProps<'/courses/[id]/test'>): Promise<Metadata> {
+  const access = await loadTest((await props.params).id)
+  return { title: access.kind === 'not-found' ? NOT_FOUND_TITLE : 'Підсумковий тест' }
+}
 
 export default async function TestPage(props: PageProps<'/courses/[id]/test'>) {
   const { id } = await props.params

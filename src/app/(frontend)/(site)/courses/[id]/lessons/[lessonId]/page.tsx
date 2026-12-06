@@ -7,6 +7,7 @@ import { LessonContent } from '@/components/learn/lesson-content'
 import { LessonPager } from '@/components/learn/lesson-pager'
 import { MarkDoneButton } from '@/components/learn/mark-done-button'
 import { OwnerPreviewNote } from '@/components/learn/owner-preview-note'
+import { NOT_FOUND_TITLE } from '@/components/not-found-main'
 import { getLessonView } from '@/lib/data/learn-views'
 import { getPayloadClient } from '@/lib/data/payload'
 import { getCurrentUser } from '@/lib/data/session'
@@ -22,7 +23,8 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { id, lessonId } = await props.params
   const access = await loadLesson(id, lessonId)
-  return access.kind === 'open' ? { title: access.view.lesson.title } : {}
+  if (access.kind === 'open') return { title: access.view.lesson.title }
+  return access.kind === 'not-found' ? { title: NOT_FOUND_TITLE } : {}
 }
 
 export default async function LessonPage(props: PageProps<'/courses/[id]/lessons/[lessonId]'>) {

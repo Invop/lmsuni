@@ -7,6 +7,10 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Два кореневі layout-и (сайт і адмінка): невідомі адреси показує src/app/global-not-found.tsx.
+    globalNotFound: true,
+  },
   images: {
     localPatterns: [
       {

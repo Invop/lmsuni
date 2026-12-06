@@ -6,6 +6,7 @@ import { cache } from 'react'
 
 import { CourseAside } from '@/components/course/course-aside'
 import { CourseSyllabus } from '@/components/course/course-syllabus'
+import { NOT_FOUND_TITLE } from '@/components/not-found-main'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { courseFacts } from '@/lib/course-facts'
 import { getCourseDetail } from '@/lib/data/course'
@@ -21,7 +22,7 @@ const loadCourse = cache(async (id: string) => {
 
 export async function generateMetadata(props: PageProps<'/courses/[id]'>): Promise<Metadata> {
   const course = await loadCourse((await props.params).id)
-  return course ? { title: course.title } : {}
+  return { title: course ? course.title : NOT_FOUND_TITLE }
 }
 
 export default async function CoursePage(props: PageProps<'/courses/[id]'>) {
